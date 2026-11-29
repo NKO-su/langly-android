@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "auth_prefs")
 
-enum class AuthState { Loading, LoggedIn, LoggedOut }
-
 object TokenManager {
 
     private lateinit var context: Context

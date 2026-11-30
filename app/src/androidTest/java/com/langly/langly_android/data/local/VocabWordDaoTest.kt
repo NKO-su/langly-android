@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.langly.langly_android.core.database.AppDatabase
+import com.langly.langly_android.vocab.data.VocabWord
+import com.langly.langly_android.vocab.data.VocabWordDao
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

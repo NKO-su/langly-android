@@ -6,11 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
-import com.langly.langly_android.model.RefreshRequest
-import com.langly.langly_android.network.RetrofitInstance
-import com.langly.langly_android.network.TokenManager
-import com.langly.langly_android.ui.main.LanglyApp
-import com.langly.langly_android.ui.theme.LanglyTheme
+import com.langly.langly_android.app.LanglyApp
+import com.langly.langly_android.auth.data.AuthSession
+import com.langly.langly_android.core.theme.LanglyTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -19,39 +17,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        if (savedInstanceState == null) handleAuthRedirect(intent)
+        if (savedInstanceState == null) handleRedirect(intent)
 
         setContent {
             LanglyTheme {
-                LanglyApp(onLogout = { performLogout() })
+                LanglyApp(onLogout = { AuthSession.logout() })
             }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleAuthRedirect(intent)
+        handleRedirect(intent)
     }
 
-    private fun handleAuthRedirect(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (uri.scheme != "ourilang" || uri.host != "auth") return
-
-        val access = uri.getQueryParameter("access")
-        val refresh = uri.getQueryParameter("refresh")
-        if (access.isNullOrBlank() || refresh.isNullOrBlank()) return
-
-        lifecycleScope.launch { TokenManager.saveTokens(access, refresh) }
-    }
-
-    private suspend fun performLogout() {
-        try {
-            val refresh = TokenManager.getRefreshToken()
-            if (refresh != null) {
-                RetrofitInstance.authApi.logout(RefreshRequest(refresh))
-            }
-        } catch (e: Exception) {
-        }
-        TokenManager.clearTokens()
+    private fun handleRedirect(intent: Intent?) {
+        lifecycleScope.launch { AuthSession.handleRedirect(intent) }
     }
 }

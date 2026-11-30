@@ -2,6 +2,7 @@ package com.langly.langly_android
 
 import android.app.Application
 import com.langly.langly_android.auth.data.TokenManager
+import com.langly.langly_android.dictionary.DictionaryInstaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,7 +17,7 @@ class LanglyApplication : Application() {
         TokenManager.init(applicationContext)
 
         appScope.launch {
-            val start = System.currentTimeMillis()
+            DictionaryInstaller.ensureInstalled(applicationContext)
         }
     }
 }

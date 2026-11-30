@@ -30,8 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-private const val GOOGLE_LOGIN_URL = "http://localhost:8080/oauth2/authorization/google"
+import com.langly.langly_android.core.network.ApiConfig
 
 @Composable
 fun LoginScreen(
@@ -96,7 +95,7 @@ fun LoginScreen(
         OutlinedButton(
             onClick = {
                 CustomTabsIntent.Builder().build()
-                    .launchUrl(context, Uri.parse(GOOGLE_LOGIN_URL))
+                    .launchUrl(context, Uri.parse(ApiConfig.GOOGLE_LOGIN_URL))
             },
             modifier = Modifier.fillMaxWidth()
         ) {

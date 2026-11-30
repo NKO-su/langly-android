@@ -5,11 +5,11 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.langly.langly_android.core.database.AppDatabase
-import com.langly.langly_android.vocab.data.VocabWord
 import com.langly.langly_android.dictionary.DictionaryMeaning
 import com.langly.langly_android.dictionary.findBaseWord
 import com.langly.langly_android.dictionary.lookupWithForms
 import com.langly.langly_android.translate.engine.PhraseTranslator
+import com.langly.langly_android.vocab.data.VocabWord
 import com.langly.langly_android.vocab.data.joinMeanings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -126,7 +126,7 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun saveCurrent() {
         val current = _state.value ?: return
-        if (current.isLoading || current.isPhrase || current.isError) return
+        if (!current.canSave) return
 
         val entryWord = current.entryWord
         val meaning = joinMeanings(current.meanings.map { it.definition })

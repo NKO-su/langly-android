@@ -9,4 +9,4 @@ internal class StateHolder {
 }
 
 internal fun WordPopupState.hasResult(): Boolean =
-    !isLoading && !isError && !isPhrase && meanings.isNotEmpty()
+    canSave && meanings.isNotEmpty()

@@ -36,10 +36,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp as lerpDp
 import com.langly.langly_android.translate.card.FullContent
 import com.langly.langly_android.translate.card.TranslateCardContent
 import com.langly.langly_android.translate.state.WordPopupViewModel
-import androidx.compose.ui.unit.lerp as lerpDp
 import kotlinx.coroutines.launch
 
 @Composable
@@ -68,8 +68,7 @@ fun TranslateFab(viewModel: WordPopupViewModel, bottomPadding: Dp) {
     val shownState = holder.value
 
     val canExpand = shownState?.hasResult() == true
-    val canSave = shownState != null &&
-            !shownState.isLoading && !shownState.isPhrase && !shownState.isError
+    val canSave = shownState?.canSave == true
 
     LaunchedEffect(isOpen, canExpand) {
         if (!isOpen || !canExpand) isFull = false

@@ -100,7 +100,7 @@ internal fun ColumnScope.ResultSection(
     Spacer(modifier = Modifier.weight(1f))
     Button(
         onClick = onSave,
-        enabled = !state.isLoading && !state.isPhrase && !state.isError,
+        enabled = state.canSave,
         modifier = Modifier.fillMaxWidth()
     ) {
         Text("Lưu")

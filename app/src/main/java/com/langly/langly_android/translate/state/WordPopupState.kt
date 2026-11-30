@@ -14,4 +14,5 @@ data class WordPopupState(
     val phraseState: PhraseState = PhraseState.Idle
 ) {
     val entryWord: String get() = meanings.firstOrNull()?.headword ?: text
+    val canSave: Boolean get() = !isLoading && !isPhrase && !isError
 }

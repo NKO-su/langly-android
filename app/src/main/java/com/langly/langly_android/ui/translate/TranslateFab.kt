@@ -29,34 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import kotlinx.coroutines.launch
-
-private val SCREEN_MARGIN = 16.dp
-private val CARD_HEIGHT = 360.dp
-private val SWIPE_THRESHOLD = 96.dp
-
-private enum class FabMode { BUTTON, CARD, FULL }
-
-private class StateHolder {
-    var value: WordPopupState? = null
-}
-
-private fun WordPopupState.hasResult(): Boolean =
-    !isLoading && !isError && !isPhrase && meanings.isNotEmpty()
-
-private fun cardAlpha(progress: Float): Float =
-    if (progress <= 1f) ((progress - 0.4f) / 0.6f).coerceIn(0f, 1f)
-    else (1f - (progress - 1f) / 0.4f).coerceIn(0f, 1f)
 
 @Composable
 fun TranslateFab(viewModel: WordPopupViewModel, bottomPadding: Dp) {
@@ -255,13 +236,3 @@ fun TranslateFab(viewModel: WordPopupViewModel, bottomPadding: Dp) {
         }
     }
 }
-
-private fun Modifier.measureAtSize(width: Dp, height: Dp): Modifier =
-    this.layout { measurable, constraints ->
-        val placeable = measurable.measure(
-            Constraints.fixed(width.roundToPx(), height.roundToPx())
-        )
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            placeable.place(0, 0)
-        }
-    }

@@ -12,9 +12,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -25,9 +22,6 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
-
-private val WORD_REGEX = Regex("[\\p{L}\\p{N}]+(?:['’][\\p{L}]+)?")
 
 @Composable
 fun ArticleBody(
@@ -80,25 +74,7 @@ fun ArticleBody(
                     drawPath(l.getPathForRange(s.start, s.end), highlightColor)
                 }
                 if (l != null && savedRanges.isNotEmpty()) {
-                    val stroke = 1.5.dp.toPx()
-                    val gap = 3.dp.toPx()
-                    val effect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 4.dp.toPx()))
-                    val textLength = l.layoutInput.text.length
-                    savedRanges.forEach { r ->
-                        if (r.end > textLength) return@forEach
-                        val line = l.getLineForOffset(r.start)
-                        if (l.getLineForOffset(r.end - 1) != line) return@forEach
-                        val bounds = l.getPathForRange(r.start, r.end).getBounds()
-                        val y = l.getLineBaseline(line) + gap
-                        drawLine(
-                            color = savedColor,
-                            start = Offset(bounds.left, y),
-                            end = Offset(bounds.right, y),
-                            strokeWidth = stroke,
-                            cap = StrokeCap.Round,
-                            pathEffect = effect
-                        )
-                    }
+                    drawSavedUnderlines(l, savedRanges, savedColor)
                 }
             }
             .pointerInput(styled) {
@@ -155,13 +131,3 @@ fun ArticleBody(
             }
     )
 }
-
-private fun wordRangeAt(layout: TextLayoutResult, position: Offset): TextRange {
-    val x = position.x.coerceIn(0f, layout.size.width.toFloat())
-    val y = position.y.coerceIn(0f, (layout.size.height - 1).toFloat().coerceAtLeast(0f))
-    val offset = layout.getOffsetForPosition(Offset(x, y))
-    return layout.getWordBoundary(offset)
-}
-
-private fun unionOf(a: TextRange, b: TextRange): TextRange =
-    TextRange(minOf(a.start, b.start), maxOf(a.end, b.end))

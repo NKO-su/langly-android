@@ -6,11 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
-import com.langly.langly_android.model.RefreshRequest
-import com.langly.langly_android.network.RetrofitInstance
-import com.langly.langly_android.network.TokenManager
-import com.langly.langly_android.ui.main.LanglyApp
-import com.langly.langly_android.ui.theme.LanglyTheme
+import com.langly.langly_android.auth.data.RefreshRequest
+import com.langly.langly_android.core.network.RetrofitInstance
+import com.langly.langly_android.auth.data.TokenManager
+import com.langly.langly_android.app.LanglyApp
+import com.langly.langly_android.core.theme.LanglyTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {

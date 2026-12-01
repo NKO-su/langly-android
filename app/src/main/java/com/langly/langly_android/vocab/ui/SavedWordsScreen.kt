@@ -1,6 +1,5 @@
 package com.langly.langly_android.vocab.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,72 +21,55 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun SavedWordsScreen(
+    onWordClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SavedWordsViewModel = viewModel()
 ) {
     val words by viewModel.words.collectAsState()
     val query by viewModel.query.collectAsState()
-    val selectedWord by viewModel.selectedWord.collectAsState()
 
     val listState = rememberLazyListState()
 
-    BackHandler(enabled = selectedWord != null) {
-        viewModel.closeWord()
-    }
-
-    val word = selectedWord
-    if (word != null) {
-        WordDetailScreen(
-            word = word,
-            onBack = viewModel::closeWord,
-            onDelete = {
-                viewModel.deleteWord(word.id)
-                viewModel.closeWord()
-            },
-            modifier = modifier
+    Column(modifier = modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = viewModel::onQueryChange,
+            label = { Text("Tìm từ hoặc nghĩa") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         )
-    } else {
-        Column(modifier = modifier.fillMaxSize()) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = viewModel::onQueryChange,
-                label = { Text("Tìm từ hoặc nghĩa") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                val list = words
-                when {
-                    list == null -> {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                    }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            val list = words
+            when {
+                list == null -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
 
-                    list.isEmpty() -> {
-                        Text(
-                            text = if (query.isBlank()) "Chưa có từ nào được lưu"
-                            else "Không tìm thấy từ nào",
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    }
+                list.isEmpty() -> {
+                    Text(
+                        text = if (query.isBlank()) "Chưa có từ nào được lưu"
+                        else "Không tìm thấy từ nào",
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
 
-                    else -> {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(list, key = { it.id }) { item ->
-                                SavedWordListItem(
-                                    word = item,
-                                    onClick = { viewModel.openWord(item.id) }
-                                )
-                            }
+                else -> {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(list, key = { it.id }) { item ->
+                            SavedWordListItem(
+                                word = item,
+                                onClick = { onWordClick(item.id) }
+                            )
                         }
                     }
                 }

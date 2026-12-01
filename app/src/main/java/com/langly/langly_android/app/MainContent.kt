@@ -11,12 +11,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.langly.langly_android.article.list.ArticleViewModel
 import com.langly.langly_android.translate.state.WordPopupViewModel
-import com.langly.langly_android.vocab.ui.SavedWordsScreen
 
 @Composable
 internal fun MainContent(
     selectedTab: MainTab,
     readBackStack: MutableList<NavKey>,
+    wordsBackStack: MutableList<NavKey>,
     popupViewModel: WordPopupViewModel,
     innerPadding: PaddingValues
 ) {
@@ -35,7 +35,10 @@ internal fun MainContent(
             }
 
             MainTab.WORDS -> saveableStateHolder.SaveableStateProvider("tab_words") {
-                SavedWordsScreen(modifier = Modifier.padding(innerPadding))
+                WordsTab(
+                    backStack = wordsBackStack,
+                    modifier = Modifier.padding(innerPadding)
+                )
             }
         }
     }

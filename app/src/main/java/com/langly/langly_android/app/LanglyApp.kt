@@ -31,6 +31,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
 
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.READ) }
     val readBackStack = rememberNavBackStack(ArticleListRoute)
+    val wordsBackStack = rememberNavBackStack(WordListRoute)
     val scope = rememberCoroutineScope()
 
     val popupViewModel: WordPopupViewModel = viewModel()
@@ -40,6 +41,8 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
         if (authState == AuthState.LoggedOut) {
             readBackStack.clear()
             readBackStack.add(ArticleListRoute)
+            wordsBackStack.clear()
+            wordsBackStack.add(WordListRoute)
             selectedTab = MainTab.READ
         }
     }
@@ -71,6 +74,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
                 AuthState.LoggedIn -> MainContent(
                     selectedTab = selectedTab,
                     readBackStack = readBackStack,
+                    wordsBackStack = wordsBackStack,
                     popupViewModel = popupViewModel,
                     innerPadding = innerPadding
                 )

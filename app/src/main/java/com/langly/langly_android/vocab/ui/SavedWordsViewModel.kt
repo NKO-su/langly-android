@@ -27,19 +27,8 @@ class SavedWordsViewModel(application: Application) : AndroidViewModel(applicati
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _selectedWord = MutableStateFlow<VocabWord?>(null)
-    val selectedWord: StateFlow<VocabWord?> = _selectedWord
-
     fun onQueryChange(newQuery: String) {
         _query.value = newQuery
-    }
-
-    fun openWord(id: Long) {
-        viewModelScope.launch { _selectedWord.value = dao.getById(id) }
-    }
-
-    fun closeWord() {
-        _selectedWord.value = null
     }
 
     fun updateWord(id: Long, meaning: String, note: String) {

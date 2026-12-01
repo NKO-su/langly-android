@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.rememberNavBackStack
 import com.langly.langly_android.auth.data.AuthState
 import com.langly.langly_android.auth.data.TokenManager
 import com.langly.langly_android.translate.fab.TranslateFab
@@ -29,7 +30,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
     val authState by authFlow.collectAsState(initial = AuthState.Loading)
 
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.READ) }
-    var selectedArticleId by remember { mutableStateOf<Long?>(null) }
+    val readBackStack = rememberNavBackStack(ArticleListRoute)
     val scope = rememberCoroutineScope()
 
     val popupViewModel: WordPopupViewModel = viewModel()
@@ -37,7 +38,8 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
 
     LaunchedEffect(authState) {
         if (authState == AuthState.LoggedOut) {
-            selectedArticleId = null
+            readBackStack.clear()
+            readBackStack.add(ArticleListRoute)
             selectedTab = MainTab.READ
         }
     }
@@ -47,7 +49,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             topBar = {
                 if (authState == AuthState.LoggedIn &&
-                    (selectedTab == MainTab.WORDS || selectedArticleId == null)
+                    (selectedTab == MainTab.WORDS || readBackStack.lastOrNull() !is ArticleDetailRoute)
                 ) {
                     MainTopBar(onLogout = { scope.launch { onLogout() } })
                 }
@@ -68,8 +70,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
 
                 AuthState.LoggedIn -> MainContent(
                     selectedTab = selectedTab,
-                    selectedArticleId = selectedArticleId,
-                    onSelectArticle = { selectedArticleId = it },
+                    readBackStack = readBackStack,
                     popupViewModel = popupViewModel,
                     innerPadding = innerPadding
                 )

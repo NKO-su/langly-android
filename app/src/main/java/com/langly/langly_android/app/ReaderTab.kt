@@ -2,35 +2,43 @@ package com.langly.langly_android.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import com.langly.langly_android.article.detail.ArticleDetailScreen
 import com.langly.langly_android.article.list.ArticleListScreen
 import com.langly.langly_android.article.list.ArticleViewModel
 import com.langly.langly_android.translate.state.WordPopupViewModel
 
 @Composable
-fun ReaderTab(
-    articleId: Long?,
-    onArticleClick: (Long) -> Unit,
-    onBackToList: () -> Unit,
+internal fun ReaderTab(
+    backStack: MutableList<NavKey>,
     articleViewModel: ArticleViewModel,
     popupViewModel: WordPopupViewModel,
     modifier: Modifier = Modifier
 ) {
-    if (articleId == null) {
-        ArticleListScreen(
-            onArticleClick = onArticleClick,
-            modifier = modifier,
-            viewModel = articleViewModel
-        )
-    } else {
-        ArticleDetailScreen(
-            articleId = articleId,
-            popupViewModel = popupViewModel,
-            onBackToList = {
-                articleViewModel.refresh()
-                onBackToList()
-            },
-            modifier = modifier
-        )
-    }
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryProvider = entryProvider {
+            entry<ArticleListRoute> {
+                ArticleListScreen(
+                    onArticleClick = { backStack.add(ArticleDetailRoute(it)) },
+                    modifier = modifier,
+                    viewModel = articleViewModel
+                )
+            }
+            entry<ArticleDetailRoute> { route ->
+                ArticleDetailScreen(
+                    articleId = route.id,
+                    popupViewModel = popupViewModel,
+                    onBackToList = {
+                        articleViewModel.refresh()
+                        backStack.removeLastOrNull()
+                    },
+                    modifier = modifier
+                )
+            }
+        }
+    )
 }

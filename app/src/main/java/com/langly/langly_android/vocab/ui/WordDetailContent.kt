@@ -13,7 +13,7 @@ internal fun WordDetailContent(
     state: WordDetailState,
     onBack: () -> Unit,
     onDelete: (Long) -> Unit,
-    onSave: (meaning: String, note: String) -> Unit,
+    onSave: (note: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (state) {

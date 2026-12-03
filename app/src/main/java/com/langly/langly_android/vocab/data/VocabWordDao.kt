@@ -11,6 +11,9 @@ interface VocabWordDao {
     @Insert
     suspend fun insert(word: VocabWord): Long
 
+    @Insert
+    suspend fun insertAll(words: List<VocabWord>)
+
     @Query("SELECT * FROM vocab_words ORDER BY savedAt DESC")
     fun getAll(): Flow<List<VocabWord>>
 
@@ -33,4 +36,7 @@ interface VocabWordDao {
 
     @Query("DELETE FROM vocab_words WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM vocab_words WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 }

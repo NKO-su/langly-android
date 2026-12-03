@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.langly.langly_android.core.database.AppDatabase
 import com.langly.langly_android.vocab.data.VocabWord
+import com.langly.langly_android.vocab.data.joinMeanings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -35,6 +36,18 @@ class WordDetailViewModel(
             } else {
                 WordDetailState.Found(word)
             }
+        }
+    }
+
+    fun save(meaning: String, note: String) {
+        val current = (_state.value as? WordDetailState.Found)?.word ?: return
+        val newMeaning = joinMeanings(meaning.split("\n"))
+        val newNote = note.trim()
+        viewModelScope.launch {
+            dao.update(current.id, newMeaning, newNote)
+            _state.value = WordDetailState.Found(
+                current.copy(meaning = newMeaning, note = newNote)
+            )
         }
     }
 

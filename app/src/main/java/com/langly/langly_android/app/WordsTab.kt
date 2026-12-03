@@ -52,6 +52,7 @@ internal fun WordsTab(
                         savedWordsViewModel.deleteWord(id)
                         backStack.removeLastOrNull()
                     },
+                    onSave = detailViewModel::save,
                     modifier = modifier
                 )
             }

@@ -2,18 +2,23 @@ package com.langly.langly_android.vocab.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,9 +33,13 @@ internal fun WordDetailScreen(
     word: VocabWord,
     onBack: () -> Unit,
     onDelete: () -> Unit,
+    onSave: (meaning: String, note: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var confirmDelete by remember(word.id) { mutableStateOf(false) }
+    var isEditing by rememberSaveable(word.id) { mutableStateOf(false) }
+    var draftMeaning by rememberSaveable(word.id) { mutableStateOf(word.meaning) }
+    var draftNote by rememberSaveable(word.id) { mutableStateOf(word.note) }
 
     val savedAtText = remember(word.savedAt) {
         SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(word.savedAt))
@@ -55,42 +64,75 @@ internal fun WordDetailScreen(
             style = MaterialTheme.typography.bodySmall
         )
 
-        if (meanings.isEmpty()) {
-            Text(
-                text = "Chưa có nghĩa",
-                style = MaterialTheme.typography.bodyMedium
+        if (isEditing) {
+            OutlinedTextField(
+                value = draftMeaning,
+                onValueChange = { draftMeaning = it },
+                label = { Text("Nghĩa (mỗi nghĩa một dòng)") },
+                modifier = Modifier.fillMaxWidth()
             )
+            OutlinedTextField(
+                value = draftNote,
+                onValueChange = { draftNote = it },
+                label = { Text("Ghi chú") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        onSave(draftMeaning, draftNote)
+                        isEditing = false
+                    }
+                ) { Text("Lưu") }
+                OutlinedButton(onClick = { isEditing = false }) { Text("Hủy") }
+            }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                meanings.forEach { meaning ->
+            if (meanings.isEmpty()) {
+                Text(
+                    text = "Chưa có nghĩa",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    meanings.forEach { meaning ->
+                        Text(
+                            text = "• $meaning",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+
+            if (word.note.isNotBlank()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "• $meaning",
+                        text = "Ghi chú",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Text(
+                        text = word.note,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
-        }
 
-        if (word.note.isNotBlank()) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Ghi chú",
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    text = word.note,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        draftMeaning = word.meaning
+                        draftNote = word.note
+                        isEditing = true
+                    }
+                ) { Text("Sửa") }
+                OutlinedButton(
+                    onClick = { if (confirmDelete) onDelete() else confirmDelete = true }
+                ) {
+                    Text(
+                        text = if (confirmDelete) "Chắc chắn xóa?" else "Xóa từ",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
-        }
-
-        OutlinedButton(
-            onClick = { if (confirmDelete) onDelete() else confirmDelete = true }
-        ) {
-            Text(
-                text = if (confirmDelete) "Chắc chắn xóa?" else "Xóa từ",
-                color = MaterialTheme.colorScheme.error
-            )
         }
     }
 }

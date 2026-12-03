@@ -5,7 +5,9 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.langly.langly_android.core.database.AppDatabase
+import com.langly.langly_android.dictionary.DictionaryInstaller
 import com.langly.langly_android.dictionary.DictionaryMeaning
+import com.langly.langly_android.dictionary.DictionaryState
 import com.langly.langly_android.dictionary.findBaseWord
 import com.langly.langly_android.dictionary.lookupWithForms
 import com.langly.langly_android.translate.engine.PhraseTranslator
@@ -16,10 +18,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 class WordPopupViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -68,8 +72,11 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
                 return@launch
             }
             val result = try {
-                val meanings: List<DictionaryMeaning> =
-                    if (isPhrase) emptyList() else lookupWithForms(getApplication(), text)
+                val dictionaryState = DictionaryInstaller.state.first { it != DictionaryState.PREPARING }
+                if (dictionaryState == DictionaryState.FAILED) {
+                    throw IOException("Dictionary unavailable")
+                }
+                val meanings: List<DictionaryMeaning> = lookupWithForms(getApplication(), text)
                 val entryWord = meanings.firstOrNull()?.headword ?: text
                 val baseWord =
                     if (meanings.isNotEmpty() && entryWord.equals(text, ignoreCase = true)) {

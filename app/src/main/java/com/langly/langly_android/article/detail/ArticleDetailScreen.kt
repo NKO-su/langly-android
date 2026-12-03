@@ -44,13 +44,7 @@ fun ArticleDetailScreen(
                 )
             }
 
-            ArticleDetailUiState.NotFound -> {
-                ArticleMessage(
-                    message = "Bài viết không còn khả dụng.",
-                    buttonText = "Quay lại danh sách",
-                    onClick = onBackToList
-                )
-            }
+            ArticleDetailUiState.NotFound -> LaunchedEffect(Unit) { onBackToList() }
 
             ArticleDetailUiState.NetworkError -> {
                 ArticleMessage(

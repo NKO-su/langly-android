@@ -9,7 +9,7 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Kiểm tra định dạng email và độ dài mật khẩu ở phía ứng dụng
 -   Đăng nhập bằng email và mật khẩu
 -   Đăng nhập Google thông qua AndroidX Browser Custom Tabs và deep link `ourilang://auth`
--   Gửi lại email xác nhận đăng ký
+-   Gửi lại email xác nhận đăng ký (`AuthApi` đã khai báo endpoint; giao diện hiện chưa có nút gọi)
 -   Lưu Access Token và Refresh Token trên thiết bị
 -   Tự động làm mới Access Token khi request gặp lỗi xác thực và thử lại request
 -   Đăng xuất
@@ -17,15 +17,19 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Xem chi tiết bài báo
 -   Hiển thị thông báo khi không tải được bài báo hoặc bài báo không còn tồn tại
 -   Hiển thị nhận diện "Powered by The Guardian"
--   Chuyển đổi giữa hai khu vực Đọc và Từ đã lưu
+-   Chuyển đổi giữa hai khu vực Đọc và Từ đã lưu, mỗi khu vực có back stack riêng (Navigation 3)
 -   Chạm vào từ hoặc nhấn giữ và kéo để chọn một từ/cụm từ trong nội dung bài báo
 -   Tra cứu từ tiếng Anh bằng dữ liệu từ điển SQLite được đóng gói trong ứng dụng
 -   Hỗ trợ tra cứu một số dạng biến đổi của từ và tìm từ gốc
 -   Dịch cụm từ tiếng Anh sang tiếng Việt bằng Google ML Kit Translation
 -   Nhập từ hoặc cụm từ thủ công để tra cứu/dịch
 -   Lưu từ vựng cùng nghĩa và ghi chú trên thiết bị
--   Tìm kiếm, xem chi tiết, chỉnh sửa nghĩa/ghi chú và xóa từ đã lưu
+-   Tìm kiếm, xem chi tiết, chỉnh sửa ghi chú và xóa từ đã lưu
+-   Chọn nhiều từ để xóa cùng lúc, có thanh hoàn tác trong 4 giây
+-   Hiển thị số lần một từ đã được lưu
+-   Vuốt thẻ tra cứu sang phải để lưu từ, sang trái để đóng
 -   Đánh dấu những từ đã lưu khi chúng xuất hiện trong nội dung bài báo
+-   Tự cài lại từ điển từ assets khi phiên bản từ điển (`DICT_VERSION`) tăng
 
 ## Tech Stack
 
@@ -45,26 +49,44 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Room
 -   SQLite (cơ sở dữ liệu từ điển cục bộ)
 -   Google ML Kit Translation
+-   AndroidX Navigation 3
+-   kotlinx.serialization (khai báo route điều hướng)
 
 ## Architecture
 
-Ứng dụng được tổ chức theo các nhóm chức năng: - `ui/`: giao diện và
-ViewModel quản lý trạng thái màn hình - `network/`: định nghĩa API, cấu
-hình Retrofit/OkHttp, xử lý token và xác thực request - `model/`: các
-data model dùng để gửi request và nhận response từ backend -
-`dictionary/`: cài đặt, đọc dữ liệu từ điển SQLite và xử lý tra cứu các
-dạng từ - `data/local/`: cơ sở dữ liệu Room và DAO lưu từ vựng của người
-dùng trên thiết bị - `ui/main/`: điều hướng giữa các màn hình xác thực,
-Đọc và Từ đã lưu - `ui/savedwords/`: màn hình và ViewModel quản lý từ
-vựng đã lưu - `ui/translate/`: giao diện tra cứu/dịch, trạng thái popup
-và xử lý dịch cụm từ
+Ứng dụng được tổ chức theo tính năng (package-by-feature), mỗi tính năng chia tiếp theo loại file:
+
+- `app/`: vỏ ứng dụng, chọn màn hình theo trạng thái đăng nhập, điều hướng giữa các màn hình xác thực, Đọc và Từ đã lưu, khai báo route và hai back stack
+- `auth/`: xác thực
+    - `auth/data/`: `AuthApi`, request/response, `TokenManager`, `AuthSession`, `AuthState`
+    - `auth/login/`, `auth/register/`: màn hình, ViewModel và UiState
+- `article/`: bài báo
+    - `article/data/`: `ArticleApi` và các model bài báo
+    - `article/list/`: danh sách bài báo theo trang
+    - `article/detail/`: chi tiết bài báo
+    - `article/reader/`: hiển thị nội dung HTML, chọn từ, gạch chân từ đã lưu
+- `translate/`: tra cứu và dịch
+    - `translate/state/`: `WordPopupViewModel`, `WordPopupState`, `PhraseState`
+    - `translate/engine/`: `PhraseTranslator` (Google ML Kit)
+    - `translate/card/`: nội dung thẻ kết quả
+    - `translate/fab/`: nút nổi, thẻ mở rộng, vuốt để lưu
+- `dictionary/`: cài đặt, đọc dữ liệu từ điển SQLite và xử lý tra cứu các dạng từ
+- `vocab/`: từ vựng đã lưu
+    - `vocab/data/`: `VocabWord`, `VocabWordDao`, `MeaningFormat`
+    - `vocab/ui/`: danh sách, chi tiết từ đã lưu và ViewModel
+- `core/`: phần dùng chung
+    - `core/database/`: `AppDatabase` (Room)
+    - `core/network/`: địa chỉ backend, Retrofit/OkHttp, gắn token và làm mới token
+    - `core/theme/`: màu, kiểu chữ, theme
+
+Ứng dụng không có tầng Repository riêng: ViewModel gọi trực tiếp `RetrofitInstance`, DAO Room và các object từ điển.
 
 Luồng dữ liệu cơ bản:
 
 1.  Người dùng thao tác trên màn hình Compose.
-2.  ViewModel gọi API thông qua các interface trong `network/`.
+2.  ViewModel gọi API thông qua `RetrofitInstance` (`core/network`) và các interface `AuthApi`, `ArticleApi`.
 3.  Retrofit gửi HTTP request đến backend.
-4.  Response được chuyển thành các model trong `model/`.
+4.  Response được chuyển thành các model nằm cạnh API (`auth/data/`, `article/data/`).
 5.  ViewModel cập nhật `StateFlow`; giao diện quan sát state và hiển thị kết quả.
 
 Với các chức năng từ điển và từ vựng, dữ liệu được xử lý cục bộ trên
@@ -75,7 +97,7 @@ thiết bị:
 3.  Cụm từ được dịch bằng Google ML Kit Translation sau khi mô hình ngôn ngữ cần thiết được tải về.
 4.  Từ được lưu sẽ được ghi vào cơ sở dữ liệu Room (`user_vocab.db`).
 5.  Màn hình Từ đã lưu đọc dữ liệu từ Room để tìm kiếm, xem, chỉnh sửa
-    hoặc xóa từ.
+    ghi chú hoặc xóa từ.
 
 ## Project Structure
 
@@ -83,11 +105,68 @@ thiết bị:
 com.langly.langly_android
 ├── LanglyApplication.kt
 ├── MainActivity.kt
-├── data/
-│   └── local/
-│       ├── AppDatabase.kt
-│       ├── VocabWord.kt
-│       └── VocabWordDao.kt
+├── app/
+│   ├── AuthScreens.kt
+│   ├── LanglyApp.kt
+│   ├── LoadingScreen.kt
+│   ├── MainBars.kt
+│   ├── MainContent.kt
+│   ├── MainTab.kt
+│   ├── ReaderRoutes.kt
+│   ├── ReaderTab.kt
+│   ├── WordRoutes.kt
+│   └── WordsTab.kt
+├── article/
+│   ├── data/
+│   │   ├── ArticleApi.kt
+│   │   ├── ArticleDetail.kt
+│   │   ├── ArticlePageResponse.kt
+│   │   └── ArticleSummary.kt
+│   ├── detail/
+│   │   ├── ArticleDetailContent.kt
+│   │   ├── ArticleDetailScreen.kt
+│   │   ├── ArticleDetailUiState.kt
+│   │   ├── ArticleDetailViewModel.kt
+│   │   ├── ArticleMessage.kt
+│   │   └── PoweredByGuardian.kt
+│   ├── list/
+│   │   ├── ArticleListScreen.kt
+│   │   ├── ArticleUiState.kt
+│   │   └── ArticleViewModel.kt
+│   └── reader/
+│       ├── ArticleBody.kt
+│       ├── SavedWordUnderline.kt
+│       └── WordRanges.kt
+├── auth/
+│   ├── data/
+│   │   ├── AuthApi.kt
+│   │   ├── AuthResponse.kt
+│   │   ├── AuthSession.kt
+│   │   ├── AuthState.kt
+│   │   ├── LoginRequest.kt
+│   │   ├── RefreshRequest.kt
+│   │   ├── RegisterRequest.kt
+│   │   └── TokenManager.kt
+│   ├── login/
+│   │   ├── LoginScreen.kt
+│   │   ├── LoginUiState.kt
+│   │   └── LoginViewModel.kt
+│   └── register/
+│       ├── RegisterScreen.kt
+│       ├── RegisterUiState.kt
+│       └── RegisterViewModel.kt
+├── core/
+│   ├── database/
+│   │   └── AppDatabase.kt
+│   ├── network/
+│   │   ├── ApiConfig.kt
+│   │   ├── AuthInterceptor.kt
+│   │   ├── RetrofitInstance.kt
+│   │   └── TokenAuthenticator.kt
+│   └── theme/
+│       ├── Color.kt
+│       ├── Theme.kt
+│       └── Type.kt
 ├── dictionary/
 │   ├── BaseWord.kt
 │   ├── DictionaryDatabase.kt
@@ -95,63 +174,40 @@ com.langly.langly_android
 │   ├── DictionaryModels.kt
 │   ├── FormAwareLookup.kt
 │   └── WordForms.kt
-├── model/
-│   ├── ArticleDetail.kt
-│   ├── ArticlePageResponse.kt
-│   ├── ArticleSummary.kt
-│   ├── AuthResponse.kt
-│   ├── LoginRequest.kt
-│   ├── RefreshRequest.kt
-│   └── RegisterRequest.kt
-├── network/
-│   ├── ArticleApi.kt
-│   ├── AuthApi.kt
-│   ├── AuthInterceptor.kt
-│   ├── RetrofitInstance.kt
-│   ├── TokenAuthenticator.kt
-│   └── TokenManager.kt
-└── ui/
-    ├── article/
-    │   ├── ArticleBody.kt
-    │   ├── ArticleDetailScreen.kt
-    │   ├── ArticleDetailUiState.kt
-    │   ├── ArticleDetailViewModel.kt
-    │   ├── ArticleListScreen.kt
-    │   ├── ArticleUiState.kt
-    │   ├── ArticleViewModel.kt
-    │   └── PoweredByGuardian.kt
-    ├── login/
-    │   ├── LoginScreen.kt
-    │   ├── LoginUiState.kt
-    │   └── LoginViewModel.kt
-    ├── main/
-    │   ├── AuthScreens.kt
-    │   ├── LanglyApp.kt
-    │   ├── MainBars.kt
-    │   ├── MainTab.kt
-    │   └── ReaderTab.kt
-    ├── register/
-    │   ├── RegisterScreen.kt
-    │   ├── RegisterUiState.kt
-    │   └── RegisterViewModel.kt
-    ├── savedwords/
-    │   ├── SavedWordsScreen.kt
-    │   └── SavedWordsViewModel.kt
-    ├── theme/
-    │   ├── Color.kt
-    │   ├── Theme.kt
-    │   └── Type.kt
-    └── translate/
-        ├── FabButtonContent.kt
-        ├── FullContent.kt
-        ├── HandleDrag.kt
-        ├── MeaningFormat.kt
-        ├── PartOfSpeechLabel.kt
-        ├── PhraseTranslator.kt
-        ├── SwipeToSaveCard.kt
-        ├── TranslateCardContent.kt
-        ├── TranslateFab.kt
-        └── TranslateViewModel.kt
+├── translate/
+│   ├── card/
+│   │   ├── FullContent.kt
+│   │   ├── LookupField.kt
+│   │   ├── MeaningChips.kt
+│   │   ├── PartOfSpeechLabel.kt
+│   │   ├── PhraseSection.kt
+│   │   ├── ResultSection.kt
+│   │   └── TranslateCardContent.kt
+│   ├── engine/
+│   │   └── PhraseTranslator.kt
+│   ├── fab/
+│   │   ├── FabButtonContent.kt
+│   │   ├── FabLayout.kt
+│   │   ├── FabMode.kt
+│   │   ├── HandleDrag.kt
+│   │   ├── SwipeToSaveCard.kt
+│   │   └── TranslateFab.kt
+│   └── state/
+│       ├── PhraseState.kt
+│       ├── WordPopupState.kt
+│       └── WordPopupViewModel.kt
+└── vocab/
+    ├── data/
+    │   ├── MeaningFormat.kt
+    │   ├── VocabWord.kt
+    │   └── VocabWordDao.kt
+    └── ui/
+        ├── SavedWordListItem.kt
+        ├── SavedWordsScreen.kt
+        ├── SavedWordsViewModel.kt
+        ├── WordDetailContent.kt
+        ├── WordDetailScreen.kt
+        └── WordDetailViewModel.kt
 ```
 
 ## Authentication
@@ -160,31 +216,31 @@ com.langly.langly_android
 
 - Người dùng nhập email và mật khẩu.
 - Ứng dụng kiểm tra định dạng email và yêu cầu mật khẩu tối thiểu 8 ký tự.
-- Ứng dụng gửi request đăng ký đến backend.
+- `RegisterViewModel` gửi request đăng ký đến backend qua `AuthApi`.
 - Người dùng cần xác nhận đăng ký qua email theo quy trình của backend.
 
 ### Đăng nhập
 
 - Người dùng gửi email và mật khẩu đến backend.
-- Khi đăng nhập thành công, ứng dụng lưu Access Token và Refresh Token.
-- Trạng thái xác thực được dùng để điều hướng giữa màn hình đăng nhập và nội dung ứng dụng.
+- Khi đăng nhập thành công, `LoginViewModel` lưu Access Token và Refresh Token qua `TokenManager` (DataStore).
+- Trạng thái xác thực (`AuthState`: `Loading`, `LoggedIn`, `LoggedOut`) lấy từ `TokenManager.authState` và được `LanglyApp` dùng để chọn giữa màn hình đăng nhập và nội dung ứng dụng.
 
 
 ### Đăng nhập Google
 
 `LoginScreen` mở luồng đăng nhập Google bằng AndroidX Browser Custom Tabs.
 -   Backend chuyển kết quả đăng nhập về ứng dụng thông qua deep link `ourilang://auth`.
--   `MainActivity` nhận các query parameter `access` và `refresh`, sau đó lưu token thông qua `TokenManager`.
+-   `MainActivity` chuyển intent cho `AuthSession.handleRedirect`, nơi đọc các query parameter `access` và `refresh` rồi lưu token thông qua `TokenManager`.
 
 ### Làm mới token
 
 - `AuthInterceptor` thêm Access Token vào request được bảo vệ.
 - Khi server yêu cầu xác thực lại, `TokenAuthenticator` dùng Refresh Token để yêu cầu token mới.
 - Nếu làm mới thành công, ứng dụng lưu token mới và thử lại request ban đầu.
-- Nếu Refresh Token không còn hợp lệ, ứng dụng xóa token đã lưu.
+- Nếu server từ chối Refresh Token bằng mã lỗi 4xx, ứng dụng xóa token đã lưu và quay về màn hình đăng nhập.
 
 ### Đăng xuất
-Ứng dụng gửi Refresh Token đến endpoint đăng xuất của backend và cập nhật trạng thái đăng nhập.
+`AuthSession.logout()` gửi Refresh Token đến endpoint đăng xuất của backend, sau đó xóa token cục bộ để cập nhật trạng thái đăng nhập.
 
 ## Article System
 
@@ -196,16 +252,17 @@ com.langly.langly_android
 ### Chi tiết bài báo
 - `ArticleApi` gọi `GET /api/articles/{id}`.
 - `ArticleDetailViewModel` quản lý trạng thái đang tải, thành công, lỗi mạng và bài báo không còn tồn tại.
-- `ArticleBody` chịu trách nhiệm hiển thị phần nội dung bài báo.
+- `ArticleDetailScreen` hiển thị các trạng thái của bài báo; `ArticleDetailContent` dựng tiêu đề, tác giả, ngày đăng và nội dung.
+- `ArticleBody` (`article/reader/`) chịu trách nhiệm hiển thị phần nội dung bài báo.
 - `ArticleBody` chuyển nội dung HTML thành văn bản có định dạng, cho phép chạm vào một từ hoặc nhấn giữ và kéo để chọn đoạn văn bản.
-- Những từ đã lưu có thể được đánh dấu trong nội dung bài báo thông qua dữ liệu từ `WordPopupViewModel`.
+- Những từ đã lưu được đánh dấu trong nội dung bài báo thông qua dữ liệu từ `WordPopupViewModel` (`SavedWordUnderline.kt`, ranh giới từ ở `WordRanges.kt`).
 
 ## Dictionary & Translation
 
 ### Tra cứu từ đơn
 
 -   Dữ liệu từ điển được đóng gói trong`app/src/main/assets/dictionary_en_vi.db`.
--   `DictionaryInstaller` cài đặt cơ sở dữ liệu từ assets vào thư mục database của ứng dụng.
+-   `DictionaryInstaller` cài đặt cơ sở dữ liệu từ assets vào thư mục database của ứng dụng và cài lại khi `DICT_VERSION` tăng.
 -   `DictionaryDatabase` truy vấn từ, nghĩa, từ loại, ví dụ và phiên âm từ SQLite.
 -   `FormAwareLookup` thử tra cứu chính xác trước, sau đó thử các dạng từ được tạo bởi `WordForms`.
 -   `BaseWord` hỗ trợ tìm từ gốc khi kết quả tra cứu có dạng biến đổi.
@@ -214,7 +271,7 @@ com.langly.langly_android
 
 -   `PhraseTranslator` sử dụng Google ML Kit Translation với ngôn ngữ nguồn English và ngôn ngữ đích Vietnamese.
 -   Nếu mô hình dịch tiếng Việt chưa có trên thiết bị, ứng dụng tải mô hình trước khi dịch.
-  -   Trạng thái tải mô hình, dịch thành công hoặc lỗi được biểu diễn qua `PhraseState` trong `TranslateViewModel`.
+-   Trạng thái tải mô hình, dịch thành công hoặc lỗi được biểu diễn qua `PhraseState` (`translate/state/PhraseState.kt`) trong `WordPopupViewModel`.
 
 ### Giao diện tra cứu
 
@@ -222,30 +279,34 @@ com.langly.langly_android
 -   Người dùng cũng có thể nhập từ hoặc cụm từ thủ công trong giao diện
     tra cứu.
 -   `TranslateFab` hiển thị nút tra cứu và nội dung tra cứu dạng thẻ có
-    thể mở rộng.
+    thể mở rộng; nội dung thẻ nằm trong `translate/card/`.
 
 ## Vocabulary Management
 
--   `AppDatabase` tạo cơ sở dữ liệu Room cục bộ tên `user_vocab.db`.
--   `VocabWord` biểu diễn một mục từ đã lưu, gồm từ, nghĩa, ghi chú và
+-   `AppDatabase` (`core/database/`) tạo cơ sở dữ liệu Room cục bộ tên `user_vocab.db`.
+-   `VocabWord` (`vocab/data/`) biểu diễn một mục từ đã lưu, gồm từ, nghĩa, ghi chú và
     thời điểm lưu.
 -   `VocabWordDao` cung cấp thao tác thêm, lấy danh sách, tìm kiếm, lấy
-    chi tiết, cập nhật và xóa từ.
+    chi tiết, đếm số lần lưu, cập nhật và xóa từ.
+-   `MeaningFormat.kt` quy định cách lưu nhiều nghĩa trong một cột (mỗi nghĩa một dòng).
 -   `WordPopupViewModel` lưu từ được tra cứu vào Room.
--   `SavedWordsViewModel` quản lý truy vấn tìm kiếm, mục từ đang xem,
-    cập nhật nghĩa/ghi chú và xóa từ.
--   `SavedWordsScreen` hiển thị danh sách từ đã lưu và màn hình chi tiết
-    từ.
+-   `SavedWordsViewModel` quản lý truy vấn tìm kiếm, chọn nhiều từ, xóa và hoàn tác xóa.
+-   `WordDetailViewModel` đọc một mục từ theo id và lưu ghi chú chỉnh sửa.
+-   `SavedWordsScreen` hiển thị danh sách từ đã lưu; `WordDetailScreen` hiển thị chi tiết
+    từ (nghĩa, ghi chú, thời điểm lưu) và cho sửa ghi chú hoặc xóa.
 
 ## Backend Connection
 
-Cấu hình địa chỉ backend hiện tại nằm trong `network/RetrofitInstance.kt`:
+Cấu hình địa chỉ backend hiện tại nằm trong `core/network/ApiConfig.kt`:
 
 ```kotlin
-private const val BASE_URL = "http://10.0.2.2:8080/"
+const val BASE_URL = "http://10.0.2.2:8080/"
+const val GOOGLE_LOGIN_URL = "http://localhost:8080/oauth2/authorization/google"
 ```
 
-`10.0.2.2` là địa chỉ đặc biệt thường dùng để Android Emulator truy cập máy chủ chạy trên máy tính host. Khi chạy trên điện thoại thật hoặc môi trường triển khai khác, cần đổi sang địa chỉ backend mà thiết bị có thể truy cập được.
+`BASE_URL` được `RetrofitInstance` dùng cho mọi API; `GOOGLE_LOGIN_URL` được `LoginScreen` mở trong Custom Tab để đăng nhập Google.
+
+`10.0.2.2` là địa chỉ đặc biệt thường dùng để Android Emulator truy cập máy chủ chạy trên máy tính host. Khi chạy trên điện thoại thật hoặc môi trường triển khai khác, cần đổi sang địa chỉ backend mà thiết bị có thể truy cập được (cả hai hằng số). Cấu hình cho phép HTTP không mã hóa tới `10.0.2.2` nằm trong `res/xml/network_security_config.xml`.
 
 Các endpoint ứng dụng đang khai báo:
 - `POST /api/auth/login`

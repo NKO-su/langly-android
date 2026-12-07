@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.langly.langly_android.article.list.ArticleViewModel
+import com.langly.langly_android.review.ReviewTab
 import com.langly.langly_android.translate.state.WordPopupViewModel
 
 @Composable
@@ -39,6 +40,10 @@ internal fun MainContent(
                     backStack = wordsBackStack,
                     modifier = Modifier.padding(innerPadding)
                 )
+            }
+
+            MainTab.REVIEW -> saveableStateHolder.SaveableStateProvider("tab_review") {
+                ReviewTab(modifier = Modifier.padding(innerPadding))
             }
         }
     }

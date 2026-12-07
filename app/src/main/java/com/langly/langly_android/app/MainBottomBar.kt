@@ -1,25 +1,9 @@
 package com.langly.langly_android.app
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MainTopBar(onLogout: () -> Unit) {
-    TopAppBar(
-        title = { Text("Ourilang") },
-        actions = {
-            TextButton(onClick = onLogout) {
-                Text("Đăng xuất")
-            }
-        }
-    )
-}
 
 @Composable
 fun MainBottomBar(
@@ -30,14 +14,18 @@ fun MainBottomBar(
         NavigationBarItem(
             selected = selectedTab == MainTab.READ,
             onClick = { onTabSelected(MainTab.READ) },
-            icon = { Text("DOC") },
-            label = { Text("Đọc") }
+            icon = { Text("DOC") }
         )
         NavigationBarItem(
             selected = selectedTab == MainTab.WORDS,
             onClick = { onTabSelected(MainTab.WORDS) },
-            icon = { Text("TUDALUC") },
-            label = { Text("Từ đã lưu") }
+            icon = { Text("TUDALUC") }
+
+        )
+        NavigationBarItem(
+            selected = selectedTab == MainTab.REVIEW,
+            onClick = { onTabSelected(MainTab.REVIEW) },
+            icon = { Text("ON") }
         )
     }
 }

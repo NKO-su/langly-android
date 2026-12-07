@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +36,8 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
 
     val popupViewModel: WordPopupViewModel = viewModel()
-    var bottomBarPadding by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    var bottomBarHeight by remember { mutableStateOf(0.dp) }
 
     LaunchedEffect(authState) {
         if (authState == AuthState.LoggedOut) {
@@ -59,14 +61,19 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
             },
             bottomBar = {
                 if (authState == AuthState.LoggedIn) {
-                    MainBottomBar(
-                        selectedTab = selectedTab,
-                        onTabSelected = { selectedTab = it }
-                    )
+                    Box(
+                        Modifier.onSizeChanged {
+                            bottomBarHeight = with(density) { it.height.toDp() }
+                        }
+                    ) {
+                        MainBottomBar(
+                            selectedTab = selectedTab,
+                            onTabSelected = { selectedTab = it }
+                        )
+                    }
                 }
             }
         ) { innerPadding ->
-            SideEffect { bottomBarPadding = innerPadding.calculateBottomPadding() }
 
             when (authState) {
                 AuthState.Loading -> LoadingScreen(modifier = Modifier.padding(innerPadding))
@@ -86,7 +93,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
         if (authState == AuthState.LoggedIn) {
             TranslateFab(
                 viewModel = popupViewModel,
-                bottomPadding = bottomBarPadding
+                bottomPadding = bottomBarHeight
             )
         }
     }

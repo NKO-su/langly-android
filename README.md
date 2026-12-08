@@ -17,7 +17,7 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Xem chi tiết bài báo
 -   Hiển thị thông báo khi không tải được bài báo hoặc bài báo không còn tồn tại
 -   Hiển thị nhận diện "Powered by The Guardian"
--   Chuyển đổi giữa ba khu vực Đọc, Từ đã lưu và Ôn tập trên thanh điều hướng dưới; hai khu vực Đọc và Từ đã lưu có back stack riêng (Navigation 3)
+-   Chuyển đổi giữa ba khu vực Đọc, Từ đã lưu và Ôn tập trên thanh điều hướng dưới; mỗi khu vực có back stack riêng (Navigation 3)
 -   Chạm vào từ hoặc nhấn giữ và kéo để chọn một từ/cụm từ trong nội dung bài báo
 -   Tra cứu từ tiếng Anh bằng dữ liệu từ điển SQLite được đóng gói trong ứng dụng
 -   Hỗ trợ tra cứu một số dạng biến đổi của từ và tìm từ gốc
@@ -32,7 +32,8 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Tự cài lại từ điển từ assets khi phiên bản từ điển (`DICT_VERSION`) tăng
 -   Tạo nhóm ôn tập trong tab Ôn tập; tên nhóm không được rỗng và không được trùng (bỏ dấu cách hai đầu, không phân biệt hoa thường)
 -   Hiển thị danh sách nhóm ôn tập, nhóm mới tạo nằm trên cùng, có trạng thái đang tải và trạng thái chưa có nhóm
--   Nâng cấp cơ sở dữ liệu Room từ version 1 lên 2 bằng migration, giữ nguyên từ đã lưu
+-   Mở một nhóm ôn tập để xem các từ trong nhóm (hiện chưa có chức năng thêm từ)
+-   Nâng cấp cơ sở dữ liệu Room từ version 1 lên 3 bằng migration, giữ nguyên từ đã lưu
 
 ## Tech Stack
 
@@ -59,7 +60,7 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 
 Ứng dụng được tổ chức theo tính năng (package-by-feature), mỗi tính năng chia tiếp theo loại file:
 
-- `app/`: vỏ ứng dụng, chọn màn hình theo trạng thái đăng nhập, điều hướng giữa các màn hình xác thực, ba tab Đọc, Từ đã lưu và Ôn tập, khai báo route và hai back stack (Đọc, Từ đã lưu)
+- `app/`: vỏ ứng dụng, chọn màn hình theo trạng thái đăng nhập, điều hướng giữa các màn hình xác thực, ba tab Đọc, Từ đã lưu và Ôn tập (mỗi tab là một vỏ điều hướng giữ back stack riêng), khai báo route
 - `auth/`: xác thực
     - `auth/data/`: `AuthApi`, request/response, `TokenManager`, `AuthSession`, `AuthState`
     - `auth/login/`, `auth/register/`: màn hình, ViewModel và UiState
@@ -77,15 +78,15 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 - `vocab/`: từ vựng đã lưu
     - `vocab/data/`: `VocabWord`, `VocabWordDao`, `MeaningFormat`
     - `vocab/ui/`: danh sách, chi tiết từ đã lưu và ViewModel
-- `review/`: ôn tập từ vựng (hiện mới có nhóm ôn tập)
-    - `ReviewGroup`, `ReviewGroupDao`, `ReviewGroupRepository`: dữ liệu, truy vấn và luật của nhóm
-    - `ReviewViewModel`, `ReviewTab`: trạng thái và màn hình của tab Ôn tập
+- `review/`: ôn tập từ vựng
+    - `review/data/`: `ReviewGroup`, `ReviewWord` (entity), `ReviewGroupDao`, `ReviewWordDao`, `ReviewGroupRepository`, `ReviewWordRepository`
+    - `review/ui/`: `ReviewGroupListScreen`, `ReviewGroupDetailScreen` và các ViewModel của chúng
 - `core/`: phần dùng chung
-    - `core/database/`: `AppDatabase` (Room, version 2, gồm `VocabWord` và `ReviewGroup`)
+    - `core/database/`: `AppDatabase` (Room, version 3, gồm `VocabWord`, `ReviewGroup`, `ReviewWord`)
     - `core/network/`: địa chỉ backend, Retrofit/OkHttp, gắn token và làm mới token
     - `core/theme/`: màu, kiểu chữ, theme
 
-Phần lớn ứng dụng không có tầng Repository riêng: ViewModel gọi trực tiếp `RetrofitInstance`, DAO Room và các object từ điển. Riêng tính năng Ôn tập có `ReviewGroupRepository` nằm giữa DAO và ViewModel, giữ luật của nhóm (chuẩn hóa tên, chặn tên rỗng, dịch lỗi trùng tên của database thành kết quả có tên).
+Phần lớn ứng dụng không có tầng Repository riêng: ViewModel gọi trực tiếp `RetrofitInstance`, DAO Room và các object từ điển. Riêng tính năng Ôn tập có Repository (`ReviewGroupRepository`, `ReviewWordRepository`) nằm giữa DAO và ViewModel, giữ luật nghiệp vụ (chuẩn hóa tên và từ, chặn tên rỗng, dịch lỗi trùng của database thành kết quả có tên).
 
 Luồng dữ liệu cơ bản:
 
@@ -107,12 +108,13 @@ thiết bị:
 
 Với chức năng nhóm ôn tập, luồng đi qua thêm tầng Repository:
 
-1.  Người dùng nhập tên nhóm trong hộp thoại của `ReviewTab`.
+1.  Người dùng nhập tên nhóm trong hộp thoại của `ReviewGroupListScreen`.
 2.  `ReviewViewModel.createGroup` chuyển tên cho `ReviewGroupRepository.create`.
 3.  Repository cắt dấu cách hai đầu, từ chối tên rỗng, tạo `nameKey` (tên hạ chữ thường) rồi gọi `ReviewGroupDao.insert`.
 4.  Database từ chối nếu `nameKey` đã tồn tại (chỉ mục `unique`); Repository trả về `Success`, `EmptyName` hoặc `DuplicateName`.
-5.  `ReviewViewModel` đổi kết quả thành lỗi hiển thị dưới ô nhập, hoặc báo thành công để `ReviewTab` đóng hộp thoại.
+5.  `ReviewViewModel` đổi kết quả thành lỗi hiển thị dưới ô nhập, hoặc báo thành công để hộp thoại đóng.
 6.  Danh sách nhóm là một `Flow` từ Room nên tự cập nhật khi có nhóm mới.
+7.  Bấm vào một nhóm thì `ReviewTab` đẩy `ReviewGroupDetailRoute(id)` lên back stack; `ReviewGroupDetailViewModel` đọc nhóm và các từ của nhóm từ Room.
 
 ## Project Structure
 
@@ -129,6 +131,8 @@ com.langly.langly_android
 │   ├── MainTab.kt
 │   ├── ReaderRoutes.kt
 │   ├── ReaderTab.kt
+│   ├── ReviewRoutes.kt
+│   ├── ReviewTab.kt
 │   ├── WordRoutes.kt
 │   └── WordsTab.kt
 ├── article/
@@ -190,11 +194,18 @@ com.langly.langly_android
 │   ├── FormAwareLookup.kt
 │   └── WordForms.kt
 ├── review/
-│   ├── ReviewGroup.kt
-│   ├── ReviewGroupDao.kt
-│   ├── ReviewGroupRepository.kt
-│   ├── ReviewTab.kt
-│   └── ReviewViewModel.kt
+│   ├── data/
+│   │   ├── ReviewGroup.kt
+│   │   ├── ReviewGroupDao.kt
+│   │   ├── ReviewGroupRepository.kt
+│   │   ├── ReviewWord.kt
+│   │   ├── ReviewWordDao.kt
+│   │   └── ReviewWordRepository.kt
+│   └── ui/
+│       ├── ReviewGroupDetailScreen.kt
+│       ├── ReviewGroupDetailViewModel.kt
+│       ├── ReviewGroupListScreen.kt
+│       └── ReviewViewModel.kt
 ├── translate/
 │   ├── card/
 │   │   ├── FullContent.kt
@@ -261,7 +272,7 @@ com.langly.langly_android
 - Nếu server từ chối Refresh Token bằng mã lỗi 4xx, ứng dụng xóa token đã lưu và quay về màn hình đăng nhập.
 
 ### Đăng xuất
-`AuthSession.logout()` gửi Refresh Token đến endpoint đăng xuất của backend, sau đó xóa token cục bộ để cập nhật trạng thái đăng nhập.
+`AuthSession.logout()` gửi Refresh Token đến endpoint đăng xuất của backend, sau đó xóa token cục bộ để cập nhật trạng thái đăng nhập. Khi đăng xuất, `LanglyApp` đưa cả ba back stack (Đọc, Từ đã lưu, Ôn tập) về màn hình đầu.
 
 ## Article System
 
@@ -304,8 +315,8 @@ com.langly.langly_android
 
 ## Vocabulary Management
 
--   `AppDatabase` (`core/database/`) tạo cơ sở dữ liệu Room cục bộ tên `user_vocab.db`, hiện ở version 2 và chứa hai bảng: `vocab_words` và `review_groups`.
--   `MIGRATION_1_2` nâng cấp từ version 1 lên 2 bằng cách tạo bảng `review_groups` và chỉ mục `unique`, giữ nguyên dữ liệu `vocab_words`.
+-   `AppDatabase` (`core/database/`) tạo cơ sở dữ liệu Room cục bộ tên `user_vocab.db`, hiện ở version 3 và chứa ba bảng: `vocab_words`, `review_groups` và `review_words`.
+-   Hai migration `MIGRATION_1_2` (tạo `review_groups`) và `MIGRATION_2_3` (tạo `review_words`) nâng cấp database mà vẫn giữ nguyên dữ liệu `vocab_words`.
 -   `VocabWord` (`vocab/data/`) biểu diễn một mục từ đã lưu, gồm từ, nghĩa, ghi chú và
     thời điểm lưu.
 -   `VocabWordDao` cung cấp thao tác thêm, lấy danh sách, tìm kiếm, lấy
@@ -319,15 +330,34 @@ com.langly.langly_android
 
 ## Review (Ôn tập)
 
-Trạng thái hiện tại: đã làm phần tạo và hiển thị nhóm ôn tập. Chưa làm: thêm từ vào nhóm, bảng từ ôn, phiên ôn tập và lịch ôn.
+Trạng thái hiện tại: đã làm phần tạo nhóm, danh sách nhóm, màn hình một nhóm và tầng dữ liệu của từ ôn. Chưa làm: màn hình chọn từ đã lưu để thêm vào nhóm, phiên ôn tập, lịch ôn SM-2 và thống kê.
 
--   `MainTab.REVIEW` là tab thứ ba; `MainContent` dựng `ReviewTab` với khóa trạng thái riêng `tab_review`, và `MainBottomBar` có nút "Ôn tập".
--   `ReviewGroup` (bảng `review_groups`) gồm `id` (tự tăng), `name` (tên hiển thị), `nameKey` (tên đã hạ chữ thường để so sánh) và `createdAt` (thời điểm tạo, mili giây). Chỉ mục `unique` đặt trên `nameKey`.
--   `ReviewGroupDao` có `insert` và `observeAll` (trả về `Flow`, sắp xếp `createdAt` giảm dần).
+### Điều hướng
+
+-   `MainTab.REVIEW` là tab thứ ba; `MainBottomBar` có nút "Ôn tập" và `MainContent` dựng `ReviewTab` với khóa trạng thái riêng `tab_review`.
+-   `ReviewTab` (`app/`) là vỏ điều hướng giống `ReaderTab` và `WordsTab`: giữ `reviewBackStack` do `LanglyApp` truyền xuống, dùng `NavDisplay` để chọn màn hình theo route.
+-   `ReviewRoutes.kt` khai báo `ReviewGroupListRoute` (danh sách nhóm) và `ReviewGroupDetailRoute(id)` (một nhóm).
+
+### Dữ liệu (`review/data/`)
+
+-   `ReviewGroup` (bảng `review_groups`): `id` (tự tăng), `name` (tên hiển thị), `nameKey` (tên hạ chữ thường để so sánh), `createdAt` (mili giây). Chỉ mục `unique` trên `nameKey`.
+-   `ReviewWord` (bảng `review_words`): `id`, `groupId`, `word`, `wordKey`, `meaning`, `status` (`ReviewStatus.IN_PROGRESS` hoặc `DONE`), `addedAt`. Khóa ngoại `groupId` tới `review_groups` với `ON DELETE CASCADE` (xóa nhóm thì xóa từ trong nhóm); chỉ mục `unique` trên `wordKey` (một từ chỉ thuộc một nhóm). Từ là bản sao độc lập với `vocab_words`.
+-   `ReviewGroupDao`: `insert`, `observeAll` (`createdAt` giảm dần), `observeById`.
+-   `ReviewWordDao`: `insertAll` (bỏ qua dòng trùng `wordKey`), `observeByGroup`, `observeAllWordKeys`.
 -   `ReviewGroupRepository.create` cắt dấu cách hai đầu, từ chối tên rỗng, tạo `nameKey` bằng `lowercase()` và bắt `SQLiteConstraintException` để trả về `DuplicateName`. Kết quả gồm `CreateGroupResult.Success`, `EmptyName`, `DuplicateName`.
+-   `ReviewWordRepository.addWords` chuẩn hóa từ, bỏ từ rỗng và từ trùng trong cùng lần thêm, trả về số dòng thực sự được thêm; `usedWordKeys` là tập các từ đã nằm trong một nhóm.
+
+### Giao diện (`review/ui/`)
+
 -   `ReviewViewModel` (`AndroidViewModel`) giữ `groups` (`null` khi đang tải, danh sách rỗng khi chưa có nhóm) và `nameError` (`NameError.EMPTY` hoặc `NameError.DUPLICATE`).
--   `ReviewTab` hiển thị ba trạng thái: đang tải, chưa có nhóm (kèm nút Tạo nhóm) và danh sách nhóm. Hộp thoại nhập tên giữ tên đang gõ và chỉ đóng khi tạo thành công.
--   Luật "tên không trùng" do database phán quyết bằng chỉ mục `unique`; việc chuẩn hóa tên do Kotlin làm vì so sánh không phân biệt hoa thường có sẵn của SQLite chỉ đúng với chữ Latin không dấu.
+-   `ReviewGroupListScreen` hiển thị ba trạng thái: đang tải, chưa có nhóm (kèm nút Tạo nhóm) và danh sách nhóm; bấm vào nhóm thì mở màn hình nhóm. Hộp thoại nhập tên giữ tên đang gõ và chỉ đóng khi tạo thành công.
+-   `ReviewGroupDetailViewModel` (tạo bằng factory với `groupId`) giữ `group` và `words` của nhóm đang xem.
+-   `ReviewGroupDetailScreen` hiển thị tên nhóm và các từ trong nhóm, có nút Quay lại.
+
+### Luật tên nhóm
+
+-   Tên không được rỗng và không được trùng; "Từ vựng", "từ vựng" và "Từ vựng " là cùng một tên.
+-   Database phán quyết bằng chỉ mục `unique`; việc chuẩn hóa tên do Kotlin làm vì so sánh không phân biệt hoa thường có sẵn của SQLite chỉ đúng với chữ Latin không dấu.
 
 ## Backend Connection
 

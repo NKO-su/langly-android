@@ -1,0 +1,39 @@
+package com.langly.langly_android.review.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.langly.langly_android.core.database.AppDatabase
+import com.langly.langly_android.review.data.ReviewGroup
+import com.langly.langly_android.review.data.ReviewGroupRepository
+import com.langly.langly_android.review.data.ReviewWord
+import com.langly.langly_android.review.data.ReviewWordRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+
+class ReviewGroupDetailViewModel(
+    application: Application,
+    groupId: Long
+) : AndroidViewModel(application) {
+
+    private val database = AppDatabase.getInstance(application)
+    private val groupRepository = ReviewGroupRepository(database.reviewGroupDao())
+    private val wordRepository = ReviewWordRepository(database.reviewWordDao())
+
+    val group: StateFlow<ReviewGroup?> = groupRepository.group(groupId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val words: StateFlow<List<ReviewWord>?> = wordRepository.wordsOf(groupId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    companion object {
+        fun factory(application: Application, groupId: Long): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer { ReviewGroupDetailViewModel(application, groupId) }
+            }
+    }
+}

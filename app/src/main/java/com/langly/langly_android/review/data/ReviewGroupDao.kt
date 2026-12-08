@@ -13,4 +13,7 @@ interface ReviewGroupDao {
 
     @Query("SELECT * FROM review_groups ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<ReviewGroup>>
+
+    @Query("SELECT * FROM review_groups WHERE id = :id")
+    fun observeById(id: Long): Flow<ReviewGroup?>
 }

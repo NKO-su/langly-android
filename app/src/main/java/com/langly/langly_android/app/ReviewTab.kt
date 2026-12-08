@@ -1,156 +1,58 @@
-package com.langly.langly_android.review
+package com.langly.langly_android.app
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.langly.langly_android.review.data.ReviewGroup
-import com.langly.langly_android.review.ui.NameError
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.langly.langly_android.review.ui.ReviewGroupDetailScreen
+import com.langly.langly_android.review.ui.ReviewGroupDetailViewModel
+import com.langly.langly_android.review.ui.ReviewGroupListScreen
 import com.langly.langly_android.review.ui.ReviewViewModel
 
 @Composable
-fun ReviewTab(
-    modifier: Modifier = Modifier,
-    viewModel: ReviewViewModel = viewModel()
+internal fun ReviewTab(
+    backStack: MutableList<NavKey>,
+    modifier: Modifier = Modifier
 ) {
-    val groups by viewModel.groups.collectAsState()
-    val nameError by viewModel.nameError.collectAsState()
-    var showDialog by rememberSaveable { mutableStateOf(false) }
+    val listViewModel: ReviewViewModel = viewModel()
+    val application = LocalContext.current.applicationContext as Application
 
-    Box(modifier = modifier.fillMaxSize()) {
-        val current = groups
-        when {
-            current == null -> CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.Center)
-            )
-
-            current.isEmpty() -> EmptyGroups(
-                onCreate = { showDialog = true },
-                modifier = Modifier.align(Alignment.Center)
-            )
-
-            else -> GroupList(
-                groups = current,
-                onCreate = { showDialog = true }
-            )
-        }
-    }
-
-    if (showDialog) {
-        CreateGroupDialog(
-            error = nameError,
-            onTyping = viewModel::clearNameError,
-            onConfirm = { name -> viewModel.createGroup(name) { showDialog = false } },
-            onDismiss = {
-                viewModel.clearNameError()
-                showDialog = false
-            }
-        )
-    }
-}
-
-@Composable
-private fun EmptyGroups(onCreate: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Chưa có nhóm nào")
-        Button(onClick = onCreate) { Text("Tạo nhóm") }
-    }
-}
-
-@Composable
-private fun GroupList(groups: List<ReviewGroup>, onCreate: () -> Unit) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Nhóm ôn tập", style = MaterialTheme.typography.titleLarge)
-                Button(onClick = onCreate) { Text("Tạo nhóm") }
-            }
-        }
-        items(groups, key = { it.id }) { group ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = group.name,
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyLarge
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        entryProvider = entryProvider {
+            entry<ReviewGroupListRoute> {
+                ReviewGroupListScreen(
+                    onGroupClick = { backStack.add(ReviewGroupDetailRoute(it)) },
+                    modifier = modifier,
+                    viewModel = listViewModel
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun CreateGroupDialog(
-    error: NameError?,
-    onTyping: () -> Unit,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var name by rememberSaveable { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tạo nhóm") },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    onTyping()
-                },
-                singleLine = true,
-                label = { Text("Tên nhóm") },
-                isError = error != null,
-                supportingText = {
-                    val message = when (error) {
-                        NameError.EMPTY -> "Tên nhóm không được để trống"
-                        NameError.DUPLICATE -> "Đã có nhóm trùng tên"
-                        null -> null
-                    }
-                    if (message != null) Text(message)
-                }
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name) }) { Text("Tạo") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Hủy") }
+            entry<ReviewGroupDetailRoute> { route ->
+                val detailViewModel: ReviewGroupDetailViewModel = viewModel(
+                    factory = ReviewGroupDetailViewModel.factory(application, route.id)
+                )
+                val group by detailViewModel.group.collectAsState()
+                val words by detailViewModel.words.collectAsState()
+                ReviewGroupDetailScreen(
+                    group = group,
+                    words = words,
+                    onBack = { backStack.removeLastOrNull() },
+                    modifier = modifier
+                )
+            }
         }
     )
 }

@@ -13,6 +13,8 @@ class ReviewGroupRepository(private val dao: ReviewGroupDao) {
 
     val groups: Flow<List<ReviewGroup>> = dao.observeAll()
 
+    fun group(id: Long): Flow<ReviewGroup?> = dao.observeById(id)
+
     suspend fun create(rawName: String): CreateGroupResult {
         val name = rawName.trim()
         if (name.isEmpty()) return CreateGroupResult.EmptyName

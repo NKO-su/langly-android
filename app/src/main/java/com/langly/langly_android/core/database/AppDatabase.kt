@@ -6,9 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.langly.langly_android.review.ReviewGroup
-import com.langly.langly_android.review.ReviewGroupDao
-import com.langly.langly_android.review.ReviewWord
+import com.langly.langly_android.review.data.ReviewGroup
+import com.langly.langly_android.review.data.ReviewGroupDao
+import com.langly.langly_android.review.data.ReviewWord
+import com.langly.langly_android.review.data.ReviewWordDao
 import com.langly.langly_android.vocab.data.VocabWord
 import com.langly.langly_android.vocab.data.VocabWordDao
 
@@ -21,6 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun vocabWordDao(): VocabWordDao
     abstract fun reviewGroupDao(): ReviewGroupDao
+    abstract fun reviewWordDao(): ReviewWordDao
 
     companion object {
         @Volatile

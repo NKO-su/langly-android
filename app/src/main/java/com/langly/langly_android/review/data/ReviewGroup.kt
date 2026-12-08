@@ -1,4 +1,4 @@
-package com.langly.langly_android.review
+package com.langly.langly_android.review.data
 
 import androidx.room.Entity
 import androidx.room.Index

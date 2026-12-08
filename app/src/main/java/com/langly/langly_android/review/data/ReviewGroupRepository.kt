@@ -1,4 +1,4 @@
-package com.langly.langly_android.review
+package com.langly.langly_android.review.data
 
 import android.database.sqlite.SQLiteConstraintException
 import kotlinx.coroutines.flow.Flow

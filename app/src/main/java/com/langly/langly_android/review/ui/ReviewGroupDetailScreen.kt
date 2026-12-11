@@ -20,12 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.langly.langly_android.review.data.ReviewGroup
-import com.langly.langly_android.review.data.ReviewWord
+import com.langly.langly_android.review.data.ReviewWordItem
 
 @Composable
 fun ReviewGroupDetailScreen(
     group: ReviewGroup?,
-    words: List<ReviewWord>?,
+    words: List<ReviewWordItem>?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {

@@ -12,9 +12,16 @@ interface ReviewWordDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(words: List<ReviewWord>): List<Long>
 
-    @Query("SELECT * FROM review_words WHERE groupId = :groupId ORDER BY addedAt DESC")
-    fun observeByGroup(groupId: Long): Flow<List<ReviewWord>>
+    @Query(
+        "SELECT r.id AS id, r.groupId AS groupId, r.sourceWordId AS sourceWordId, " +
+                "v.word AS word, v.meaning AS meaning, r.status AS status, r.dueAt AS dueAt " +
+                "FROM review_words r " +
+                "INNER JOIN vocab_words v ON r.sourceWordId = v.id " +
+                "WHERE r.groupId = :groupId " +
+                "ORDER BY r.addedAt DESC"
+    )
+    fun observeByGroup(groupId: Long): Flow<List<ReviewWordItem>>
 
-    @Query("SELECT wordKey FROM review_words")
-    fun observeAllWordKeys(): Flow<List<String>>
+    @Query("SELECT sourceWordId FROM review_words")
+    fun observeAllSourceWordIds(): Flow<List<Long>>
 }

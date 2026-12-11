@@ -3,26 +3,21 @@ package com.langly.langly_android.review.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-data class NewReviewWord(val word: String, val meaning: String)
-
 class ReviewWordRepository(private val dao: ReviewWordDao) {
 
-    val usedWordKeys: Flow<Set<String>> = dao.observeAllWordKeys().map { it.toSet() }
+    val usedSourceWordIds: Flow<Set<Long>> = dao.observeAllSourceWordIds().map { it.toSet() }
 
-    fun wordsOf(groupId: Long): Flow<List<ReviewWord>> = dao.observeByGroup(groupId)
+    fun wordsOf(groupId: Long): Flow<List<ReviewWordItem>> = dao.observeByGroup(groupId)
 
-    suspend fun addWords(groupId: Long, newWords: List<NewReviewWord>): Int {
+    suspend fun addWords(groupId: Long, sourceWordIds: List<Long>): Int {
         val now = System.currentTimeMillis()
-        val rows = newWords
-            .map { it.copy(word = it.word.trim()) }
-            .filter { it.word.isNotEmpty() }
-            .distinctBy { it.word.lowercase() }
+        val rows = sourceWordIds
+            .distinct()
             .map {
                 ReviewWord(
                     groupId = groupId,
-                    word = it.word,
-                    wordKey = it.word.lowercase(),
-                    meaning = it.meaning,
+                    sourceWordId = it,
+                    dueAt = now,
                     addedAt = now
                 )
             }

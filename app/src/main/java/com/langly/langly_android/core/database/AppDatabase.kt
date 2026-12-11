@@ -15,7 +15,7 @@ import com.langly.langly_android.vocab.data.VocabWordDao
 
 @Database(
     entities = [VocabWord::class, ReviewGroup::class, ReviewWord::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -69,6 +69,28 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS review_words")
+                db.execSQL(
+                    "CREATE TABLE review_words (" +
+                            "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "groupId INTEGER NOT NULL, " +
+                            "sourceWordId INTEGER NOT NULL, " +
+                            "status TEXT NOT NULL, " +
+                            "easeFactor REAL NOT NULL, " +
+                            "intervalDays INTEGER NOT NULL, " +
+                            "repetitions INTEGER NOT NULL, " +
+                            "dueAt INTEGER NOT NULL, " +
+                            "addedAt INTEGER NOT NULL, " +
+                            "FOREIGN KEY(groupId) REFERENCES review_groups(id) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                            "FOREIGN KEY(sourceWordId) REFERENCES vocab_words(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.execSQL("CREATE INDEX index_review_words_groupId ON review_words(groupId)")
+                db.execSQL("CREATE UNIQUE INDEX index_review_words_sourceWordId ON review_words(sourceWordId)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -76,7 +98,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "user_vocab.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3,MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

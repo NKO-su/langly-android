@@ -9,7 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.langly.langly_android.core.database.AppDatabase
 import com.langly.langly_android.review.data.ReviewGroup
 import com.langly.langly_android.review.data.ReviewGroupRepository
-import com.langly.langly_android.review.data.ReviewWord
+import com.langly.langly_android.review.data.ReviewWordItem
 import com.langly.langly_android.review.data.ReviewWordRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +27,7 @@ class ReviewGroupDetailViewModel(
     val group: StateFlow<ReviewGroup?> = groupRepository.group(groupId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val words: StateFlow<List<ReviewWord>?> = wordRepository.wordsOf(groupId)
+    val words: StateFlow<List<ReviewWordItem>?> = wordRepository.wordsOf(groupId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     companion object {

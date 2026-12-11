@@ -8,3 +8,6 @@ internal data object ReviewGroupListRoute : NavKey
 
 @Serializable
 internal data class ReviewGroupDetailRoute(val id: Long) : NavKey
+
+@Serializable
+data class PickWordsRoute(val groupId: Long) : NavKey

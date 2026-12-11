@@ -27,6 +27,7 @@ fun ReviewGroupDetailScreen(
     group: ReviewGroup?,
     words: List<ReviewWordItem>?,
     onBack: () -> Unit,
+    onAddWords: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -39,8 +40,10 @@ fun ReviewGroupDetailScreen(
             TextButton(onClick = onBack) { Text("Quay lại") }
             Text(
                 text = group?.name.orEmpty(),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
             )
+            TextButton(onClick = onAddWords) { Text("Thêm từ") }
         }
 
         Box(modifier = Modifier.fillMaxSize()) {

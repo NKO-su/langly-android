@@ -19,8 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.rememberNavBackStack
-import com.langly.langly_android.auth.data.AuthState
+import com.langly.langly_android.app.bars.MainBottomBar
+import com.langly.langly_android.app.bars.MainTopBar
+import com.langly.langly_android.app.navigation.ArticleDetailRoute
+import com.langly.langly_android.app.navigation.ArticleListRoute
+import com.langly.langly_android.app.navigation.MainTab
+import com.langly.langly_android.app.navigation.ReviewGroupListRoute
+import com.langly.langly_android.app.navigation.WordListRoute
 import com.langly.langly_android.auth.data.TokenManager
+import com.langly.langly_android.auth.ui.AuthState
 import com.langly.langly_android.translate.fab.TranslateFab
 import com.langly.langly_android.translate.state.WordPopupViewModel
 import kotlinx.coroutines.launch

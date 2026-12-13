@@ -9,10 +9,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.langly.langly_android.core.database.AppDatabase
 import com.langly.langly_android.review.data.ReviewWordItem
 import com.langly.langly_android.review.data.ReviewWordRepository
-import com.langly.langly_android.review.session.ReviewQueue
-import com.langly.langly_android.review.session.ReviewSchedule
-import com.langly.langly_android.review.session.SessionCard
-import com.langly.langly_android.review.session.Sm2Scheduler
+import com.langly.langly_android.review.domain.ReviewQueue
+import com.langly.langly_android.review.domain.ReviewSchedule
+import com.langly.langly_android.review.domain.SessionCard
+import com.langly.langly_android.review.domain.Sm2Scheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

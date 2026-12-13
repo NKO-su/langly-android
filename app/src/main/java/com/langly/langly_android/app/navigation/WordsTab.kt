@@ -1,4 +1,4 @@
-package com.langly.langly_android.app
+package com.langly.langly_android.app.navigation
 
 import android.app.Application
 import androidx.compose.runtime.Composable
@@ -12,10 +12,10 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.langly.langly_android.vocab.ui.SavedWordsScreen
-import com.langly.langly_android.vocab.ui.SavedWordsViewModel
-import com.langly.langly_android.vocab.ui.WordDetailContent
-import com.langly.langly_android.vocab.ui.WordDetailViewModel
+import com.langly.langly_android.vocab.ui.list.SavedWordsScreen
+import com.langly.langly_android.vocab.ui.detail.WordDetailContent
+import com.langly.langly_android.vocab.ui.detail.WordDetailViewModel
+import com.langly.langly_android.vocab.ui.list.SavedWordsViewModel
 
 @Composable
 internal fun WordsTab(

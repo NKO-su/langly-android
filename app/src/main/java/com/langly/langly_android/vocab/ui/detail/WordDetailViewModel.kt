@@ -1,4 +1,4 @@
-package com.langly.langly_android.vocab.ui
+package com.langly.langly_android.vocab.ui.detail
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.langly.langly_android.core.database.AppDatabase
+import com.langly.langly_android.vocab.data.VocabRepository
 import com.langly.langly_android.vocab.data.VocabWord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,14 +23,16 @@ class WordDetailViewModel(
     wordId: Long
 ) : AndroidViewModel(application) {
 
-    private val dao = AppDatabase.getInstance(application).vocabWordDao()
+    private val repository = VocabRepository(
+        AppDatabase.getInstance(application).vocabWordDao()
+    )
 
     private val _state = MutableStateFlow<WordDetailState>(WordDetailState.Loading)
     val state: StateFlow<WordDetailState> = _state
 
     init {
         viewModelScope.launch {
-            val word = dao.getById(wordId)
+            val word = repository.find(wordId)
             _state.value = if (word == null) {
                 WordDetailState.NotFound
             } else {
@@ -42,7 +45,7 @@ class WordDetailViewModel(
         val current = (_state.value as? WordDetailState.Found)?.word ?: return
         val newNote = note.trim()
         viewModelScope.launch {
-            dao.update(current.id, current.meaning, newNote)
+            repository.update(current.id, current.meaning, newNote)
             _state.value = WordDetailState.Found(current.copy(note = newNote))
         }
     }

@@ -1,4 +1,4 @@
-package com.langly.langly_android.vocab.ui
+package com.langly.langly_android.vocab.ui.detail
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

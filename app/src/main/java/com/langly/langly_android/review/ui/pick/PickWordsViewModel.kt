@@ -1,4 +1,4 @@
-package com.langly.langly_android.review.ui
+package com.langly.langly_android.review.ui.pick
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.langly.langly_android.core.database.AppDatabase
 import com.langly.langly_android.review.data.ReviewWordRepository
+import com.langly.langly_android.vocab.data.VocabRepository
 import com.langly.langly_android.vocab.data.VocabWord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,11 +24,11 @@ class PickWordsViewModel(
 ) : AndroidViewModel(application) {
 
     private val database = AppDatabase.getInstance(application)
-    private val vocabDao = database.vocabWordDao()
+    private val repository = VocabRepository(database.vocabWordDao())
     private val wordRepository = ReviewWordRepository(database.reviewWordDao())
 
     val words: StateFlow<List<VocabWord>?> = combine(
-        vocabDao.getAll(),
+        repository.words,
         wordRepository.usedSourceWordIds
     ) { all, used -> all.filter { it.id !in used } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

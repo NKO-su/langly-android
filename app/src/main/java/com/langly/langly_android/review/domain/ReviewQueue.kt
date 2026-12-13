@@ -1,4 +1,4 @@
-package com.langly.langly_android.review.session
+package com.langly.langly_android.review.domain
 
 import com.langly.langly_android.review.data.ReviewWordItem
 

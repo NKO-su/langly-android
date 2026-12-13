@@ -1,6 +1,6 @@
 package com.langly.langly_android.translate.state
 
-import com.langly.langly_android.dictionary.DictionaryMeaning
+import com.langly.langly_android.dictionary.data.DictionaryMeaning
 
 data class WordPopupState(
     val text: String,

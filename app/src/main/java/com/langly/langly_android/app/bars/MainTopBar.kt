@@ -1,4 +1,4 @@
-package com.langly.langly_android.app
+package com.langly.langly_android.app.bars
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text

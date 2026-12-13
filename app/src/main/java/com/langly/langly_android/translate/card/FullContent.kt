@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
-import com.langly.langly_android.dictionary.DictionaryMeaning
+import com.langly.langly_android.dictionary.data.DictionaryMeaning
 import com.langly.langly_android.translate.state.WordPopupState
 import com.langly.langly_android.translate.fab.GrabHandle
 import com.langly.langly_android.vocab.data.cleanMeaning

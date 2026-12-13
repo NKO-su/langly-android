@@ -1,6 +1,6 @@
 package com.langly.langly_android.core.network
 
-import com.langly.langly_android.auth.data.RefreshRequest
+import com.langly.langly_android.auth.data.dto.RefreshRequest
 import com.langly.langly_android.auth.data.AuthApi
 import com.langly.langly_android.auth.data.TokenManager
 import kotlinx.coroutines.runBlocking

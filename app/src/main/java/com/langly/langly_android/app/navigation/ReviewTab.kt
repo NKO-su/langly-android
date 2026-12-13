@@ -1,4 +1,4 @@
-package com.langly.langly_android.app
+package com.langly.langly_android.app.navigation
 
 import android.app.Application
 import androidx.compose.runtime.Composable
@@ -13,13 +13,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.langly.langly_android.review.ui.session.ReviewSessionViewModel
-import com.langly.langly_android.review.ui.PickWordsScreen
-import com.langly.langly_android.review.ui.PickWordsViewModel
-import com.langly.langly_android.review.ui.ReviewGroupDetailScreen
-import com.langly.langly_android.review.ui.ReviewGroupDetailViewModel
-import com.langly.langly_android.review.ui.ReviewGroupListScreen
-import com.langly.langly_android.review.ui.ReviewSessionScreen
-import com.langly.langly_android.review.ui.ReviewViewModel
+import com.langly.langly_android.review.ui.pick.PickWordsScreen
+import com.langly.langly_android.review.ui.detail.ReviewGroupDetailScreen
+import com.langly.langly_android.review.ui.detail.ReviewGroupDetailViewModel
+import com.langly.langly_android.review.ui.groups.ReviewGroupListScreen
+import com.langly.langly_android.review.ui.session.ReviewSessionScreen
+import com.langly.langly_android.review.ui.groups.ReviewViewModel
+import com.langly.langly_android.review.ui.pick.PickWordsViewModel
 
 @Composable
 internal fun ReviewTab(

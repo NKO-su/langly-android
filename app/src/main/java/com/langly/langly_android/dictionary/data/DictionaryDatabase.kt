@@ -1,4 +1,4 @@
-package com.langly.langly_android.dictionary
+package com.langly.langly_android.dictionary.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase

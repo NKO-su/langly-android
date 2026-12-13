@@ -5,12 +5,13 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.langly.langly_android.core.database.AppDatabase
-import com.langly.langly_android.dictionary.DictionaryInstaller
-import com.langly.langly_android.dictionary.DictionaryMeaning
-import com.langly.langly_android.dictionary.DictionaryState
-import com.langly.langly_android.dictionary.findBaseWord
-import com.langly.langly_android.dictionary.lookupWithForms
+import com.langly.langly_android.dictionary.data.DictionaryInstaller
+import com.langly.langly_android.dictionary.data.DictionaryMeaning
+import com.langly.langly_android.dictionary.data.DictionaryState
+import com.langly.langly_android.dictionary.lookup.findBaseWord
+import com.langly.langly_android.dictionary.lookup.lookupWithForms
 import com.langly.langly_android.translate.engine.PhraseTranslator
+import com.langly.langly_android.vocab.data.VocabRepository
 import com.langly.langly_android.vocab.data.VocabWord
 import com.langly.langly_android.vocab.data.joinMeanings
 import kotlinx.coroutines.CancellationException
@@ -27,9 +28,11 @@ import java.io.IOException
 
 class WordPopupViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val dao = AppDatabase.getInstance(application).vocabWordDao()
+    private val repository = VocabRepository(
+        AppDatabase.getInstance(application).vocabWordDao()
+    )
 
-    val savedWords: StateFlow<Set<String>> = dao.getAll()
+    val savedWords: StateFlow<Set<String>> = repository.words
         .map { list -> list.map { it.word.lowercase() }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
@@ -89,7 +92,7 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
                     meanings = meanings,
                     isLoading = false,
                     isPhrase = isPhrase,
-                    savedCount = dao.countByWord(entryWord),
+                    savedCount = repository.countByWord(entryWord),
                     fromInput = fromInput,
                     baseWord = baseWord
                 )
@@ -139,7 +142,7 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
         val meaning = joinMeanings(current.meanings.map { it.definition })
 
         viewModelScope.launch {
-            dao.insert(
+            repository.add(
                 VocabWord(
                     word = entryWord,
                     meaning = meaning,
@@ -158,7 +161,7 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
         val trimmedWord = word.trim()
         if (trimmedWord.isEmpty()) return
         viewModelScope.launch {
-            dao.insert(
+            repository.add(
                 VocabWord(
                     word = trimmedWord,
                     meaning = meaning.trim(),

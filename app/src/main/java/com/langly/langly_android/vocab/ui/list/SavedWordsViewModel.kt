@@ -1,9 +1,10 @@
-package com.langly.langly_android.vocab.ui
+package com.langly.langly_android.vocab.ui.list
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.langly.langly_android.core.database.AppDatabase
+import com.langly.langly_android.vocab.data.VocabRepository
 import com.langly.langly_android.vocab.data.VocabWord
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -22,14 +23,16 @@ private const val UNDO_MILLIS = 4_000L
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedWordsViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val dao = AppDatabase.getInstance(application).vocabWordDao()
+    private val repository = VocabRepository(
+        AppDatabase.getInstance(application).vocabWordDao()
+    )
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query
 
     val words: StateFlow<List<VocabWord>?> = _query
         .flatMapLatest { q ->
-            if (q.isBlank()) dao.getAll() else dao.search(q.trim())
+            if (q.isBlank()) repository.words else repository.search(q.trim())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -63,7 +66,7 @@ class SavedWordsViewModel(application: Application) : AndroidViewModel(applicati
         if (targets.isEmpty()) return
         val targetIds = targets.map { it.id }
         viewModelScope.launch {
-            dao.deleteByIds(targetIds)
+            repository.deleteByIds(targetIds)
             _selectedIds.update { it - targetIds.toSet() }
             showUndo(targets)
         }
@@ -74,7 +77,7 @@ class SavedWordsViewModel(application: Application) : AndroidViewModel(applicati
         if (restored.isEmpty()) return
         undoJob?.cancel()
         _deletedWords.value = emptyList()
-        viewModelScope.launch { dao.insertAll(restored) }
+        viewModelScope.launch { repository.restore(restored) }
     }
 
     private fun showUndo(deleted: List<VocabWord>) {
@@ -87,11 +90,11 @@ class SavedWordsViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun updateWord(id: Long, meaning: String, note: String) {
-        viewModelScope.launch { dao.update(id, meaning.trim(), note.trim()) }
+        viewModelScope.launch { repository.update(id, meaning.trim(), note.trim()) }
     }
 
     fun deleteWord(id: Long) {
         _selectedIds.update { it - id }
-        viewModelScope.launch { dao.delete(id) }
+        viewModelScope.launch { repository.delete(id) }
     }
 }

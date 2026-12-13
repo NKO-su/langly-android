@@ -1,4 +1,4 @@
-package com.langly.langly_android.dictionary
+package com.langly.langly_android.dictionary.lookup
 
 private const val MIN_STEM_LENGTH = 3
 private const val VOWELS = "aeiou"

@@ -2,7 +2,7 @@ package com.langly.langly_android.auth.ui.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.langly.langly_android.auth.data.LoginRequest
+import com.langly.langly_android.auth.data.dto.LoginRequest
 import com.langly.langly_android.core.network.RetrofitInstance
 import com.langly.langly_android.auth.data.TokenManager
 import kotlinx.coroutines.flow.MutableStateFlow

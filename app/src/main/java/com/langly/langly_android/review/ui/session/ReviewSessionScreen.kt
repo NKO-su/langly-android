@@ -1,4 +1,4 @@
-package com.langly.langly_android.review.ui
+package com.langly.langly_android.review.ui.session
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.langly.langly_android.review.ui.session.SessionUiState
 
 private val gradeLabels = listOf(
     1 to "1 · Nhớ rõ",

@@ -3,7 +3,7 @@ package com.langly.langly_android.auth.ui.register
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.langly.langly_android.auth.data.RegisterRequest
+import com.langly.langly_android.auth.data.dto.RegisterRequest
 import com.langly.langly_android.core.network.RetrofitInstance
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

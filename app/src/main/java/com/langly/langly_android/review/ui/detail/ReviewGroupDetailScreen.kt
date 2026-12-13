@@ -1,4 +1,4 @@
-package com.langly.langly_android.review.ui
+package com.langly.langly_android.review.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

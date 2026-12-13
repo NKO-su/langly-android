@@ -1,4 +1,4 @@
-package com.langly.langly_android.app
+package com.langly.langly_android.app.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable

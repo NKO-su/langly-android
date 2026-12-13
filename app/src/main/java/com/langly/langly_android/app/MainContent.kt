@@ -9,6 +9,10 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import com.langly.langly_android.app.navigation.MainTab
+import com.langly.langly_android.app.navigation.ReaderTab
+import com.langly.langly_android.app.navigation.ReviewTab
+import com.langly.langly_android.app.navigation.WordsTab
 import com.langly.langly_android.article.ui.list.ArticleViewModel
 import com.langly.langly_android.translate.state.WordPopupViewModel
 

@@ -1,4 +1,4 @@
-package com.langly.langly_android.vocab.ui
+package com.langly.langly_android.vocab.ui.detail
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

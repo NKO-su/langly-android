@@ -8,8 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.langly.langly_android.dictionary.DictionaryMeaning
-import com.langly.langly_android.dictionary.PartOfSpeech
+import com.langly.langly_android.dictionary.data.DictionaryMeaning
+import com.langly.langly_android.dictionary.data.PartOfSpeech
 import com.langly.langly_android.vocab.data.cleanMeaning
 
 private const val MAX_POS_GROUPS = 2

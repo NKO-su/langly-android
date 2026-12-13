@@ -1,4 +1,4 @@
-package com.langly.langly_android.dictionary
+package com.langly.langly_android.dictionary.data
 
 enum class PartOfSpeech { NOUN, VERB, ADJECTIVE, OTHER }
 

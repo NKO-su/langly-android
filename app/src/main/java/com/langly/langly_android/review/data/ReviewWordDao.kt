@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -24,4 +25,23 @@ interface ReviewWordDao {
 
     @Query("SELECT sourceWordId FROM review_words")
     fun observeAllSourceWordIds(): Flow<List<Long>>
+
+    @Query(
+        "SELECT r.id AS id, r.groupId AS groupId, r.sourceWordId AS sourceWordId, " +
+                "v.word AS word, v.meaning AS meaning, r.status AS status, r.dueAt AS dueAt " +
+                "FROM review_words r " +
+                "INNER JOIN vocab_words v ON r.sourceWordId = v.id " +
+                "WHERE r.groupId = :groupId AND r.dueAt <= :now " +
+                "ORDER BY r.dueAt ASC, r.addedAt ASC"
+    )
+    suspend fun getDue(groupId: Long, now: Long): List<ReviewWordItem>
+
+    @Query("SELECT * FROM review_words WHERE id = :id")
+    suspend fun getById(id: Long): ReviewWord?
+
+    @Update
+    suspend fun update(word: ReviewWord)
+
+    @Insert
+    suspend fun insertLog(log: ReviewLog)
 }

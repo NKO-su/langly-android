@@ -24,4 +24,13 @@ class ReviewWordRepository(private val dao: ReviewWordDao) {
         if (rows.isEmpty()) return 0
         return dao.insertAll(rows).count { it != -1L }
     }
+
+    suspend fun dueWords(groupId: Long, now: Long): List<ReviewWordItem> = dao.getDue(groupId, now)
+
+    suspend fun find(id: Long): ReviewWord? = dao.getById(id)
+
+    suspend fun update(word: ReviewWord) = dao.update(word)
+
+    suspend fun logGrade(reviewWordId: Long, level: Int, now: Long) =
+        dao.insertLog(ReviewLog(reviewWordId = reviewWordId, reviewedAt = now, level = level))
 }

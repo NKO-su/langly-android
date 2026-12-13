@@ -8,14 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.langly.langly_android.review.data.ReviewGroup
 import com.langly.langly_android.review.data.ReviewGroupDao
+import com.langly.langly_android.review.data.ReviewLog
 import com.langly.langly_android.review.data.ReviewWord
 import com.langly.langly_android.review.data.ReviewWordDao
 import com.langly.langly_android.vocab.data.VocabWord
 import com.langly.langly_android.vocab.data.VocabWordDao
 
 @Database(
-    entities = [VocabWord::class, ReviewGroup::class, ReviewWord::class],
-    version = 4,
+    entities = [VocabWord::class, ReviewGroup::class, ReviewWord::class, ReviewLog::class],
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -91,6 +92,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `review_logs` (" +
+                            "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`reviewWordId` INTEGER NOT NULL, " +
+                            "`reviewedAt` INTEGER NOT NULL, " +
+                            "`level` INTEGER NOT NULL, " +
+                            "FOREIGN KEY(`reviewWordId`) REFERENCES `review_words`(`id`) " +
+                            "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_logs_reviewWordId` " +
+                            "ON `review_logs` (`reviewWordId`)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -98,7 +117,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "user_vocab.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3,MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

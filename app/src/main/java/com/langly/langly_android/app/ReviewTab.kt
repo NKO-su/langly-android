@@ -12,11 +12,13 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.langly.langly_android.review.session.ReviewSessionViewModel
 import com.langly.langly_android.review.ui.PickWordsScreen
 import com.langly.langly_android.review.ui.PickWordsViewModel
 import com.langly.langly_android.review.ui.ReviewGroupDetailScreen
 import com.langly.langly_android.review.ui.ReviewGroupDetailViewModel
 import com.langly.langly_android.review.ui.ReviewGroupListScreen
+import com.langly.langly_android.review.ui.ReviewSessionScreen
 import com.langly.langly_android.review.ui.ReviewViewModel
 
 @Composable
@@ -53,6 +55,20 @@ internal fun ReviewTab(
                     words = words,
                     onBack = { backStack.removeLastOrNull() },
                     onAddWords = { backStack.add(PickWordsRoute(route.id)) },
+                    onReview = { backStack.add(ReviewSessionRoute(route.id)) },
+                    modifier = modifier
+                )
+            }
+            entry<ReviewSessionRoute> { route ->
+                val sessionViewModel: ReviewSessionViewModel = viewModel(
+                    factory = ReviewSessionViewModel.factory(application, route.groupId)
+                )
+                val state by sessionViewModel.state.collectAsState()
+                ReviewSessionScreen(
+                    state = state,
+                    onReveal = sessionViewModel::reveal,
+                    onGrade = sessionViewModel::grade,
+                    onBack = { backStack.removeLastOrNull() },
                     modifier = modifier
                 )
             }

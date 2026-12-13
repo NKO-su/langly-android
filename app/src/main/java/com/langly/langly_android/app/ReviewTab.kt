@@ -56,6 +56,10 @@ internal fun ReviewTab(
                     onBack = { backStack.removeLastOrNull() },
                     onAddWords = { backStack.add(PickWordsRoute(route.id)) },
                     onReview = { backStack.add(ReviewSessionRoute(route.id)) },
+                    onRemoveWord = detailViewModel::removeWord,
+                    onDeleteGroup = {
+                        detailViewModel.deleteGroup { backStack.removeLastOrNull() }
+                    },
                     modifier = modifier
                 )
             }

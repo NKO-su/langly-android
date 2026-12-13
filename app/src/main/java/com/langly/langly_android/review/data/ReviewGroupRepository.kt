@@ -32,4 +32,6 @@ class ReviewGroupRepository(private val dao: ReviewGroupDao) {
             CreateGroupResult.DuplicateName
         }
     }
+
+    suspend fun delete(id: Long) = dao.deleteById(id)
 }

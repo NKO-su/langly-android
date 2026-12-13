@@ -14,10 +14,11 @@ import com.langly.langly_android.review.data.ReviewWordRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class ReviewGroupDetailViewModel(
     application: Application,
-    groupId: Long
+    private val groupId: Long
 ) : AndroidViewModel(application) {
 
     private val database = AppDatabase.getInstance(application)
@@ -29,6 +30,23 @@ class ReviewGroupDetailViewModel(
 
     val words: StateFlow<List<ReviewWordItem>?> = wordRepository.wordsOf(groupId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private var deleting = false
+
+    fun removeWord(id: Long) {
+        viewModelScope.launch {
+            wordRepository.remove(id)
+        }
+    }
+
+    fun deleteGroup(onDeleted: () -> Unit) {
+        if (deleting) return
+        deleting = true
+        viewModelScope.launch {
+            groupRepository.delete(groupId)
+            onDeleted()
+        }
+    }
 
     companion object {
         fun factory(application: Application, groupId: Long): ViewModelProvider.Factory =

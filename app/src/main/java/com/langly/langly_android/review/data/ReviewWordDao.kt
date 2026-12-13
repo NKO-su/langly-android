@@ -44,4 +44,7 @@ interface ReviewWordDao {
 
     @Insert
     suspend fun insertLog(log: ReviewLog)
+
+    @Query("DELETE FROM review_words WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }

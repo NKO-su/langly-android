@@ -16,4 +16,7 @@ interface ReviewGroupDao {
 
     @Query("SELECT * FROM review_groups WHERE id = :id")
     fun observeById(id: Long): Flow<ReviewGroup?>
+
+    @Query("DELETE FROM review_groups WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }

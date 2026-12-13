@@ -2,7 +2,7 @@ package com.langly.langly_android.article.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.langly.langly_android.core.network.RetrofitInstance
+import com.langly.langly_android.article.data.ArticleRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,7 +12,7 @@ import java.io.IOException
 
 class ArticleDetailViewModel : ViewModel() {
 
-    private val api = RetrofitInstance.articleApi
+    private val repository = ArticleRepository()
 
     private val _state = MutableStateFlow<ArticleDetailUiState>(ArticleDetailUiState.Loading)
     val state: StateFlow<ArticleDetailUiState> = _state.asStateFlow()
@@ -21,7 +21,7 @@ class ArticleDetailViewModel : ViewModel() {
         _state.value = ArticleDetailUiState.Loading
         viewModelScope.launch {
             _state.value = try {
-                ArticleDetailUiState.Success(api.getArticle(id))
+                ArticleDetailUiState.Success(repository.getArticle(id))
             } catch (e: HttpException) {
                 if (e.code() == 404) ArticleDetailUiState.NotFound
                 else ArticleDetailUiState.Error

@@ -2,9 +2,7 @@ package com.langly.langly_android.auth.ui.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.langly.langly_android.auth.data.dto.LoginRequest
-import com.langly.langly_android.core.network.RetrofitInstance
-import com.langly.langly_android.auth.data.TokenManager
+import com.langly.langly_android.auth.data.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +10,8 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
 class LoginViewModel : ViewModel() {
+
+    private val repository = AuthRepository()
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -25,8 +25,7 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = LoginUiState(isLoading = true)
             try {
-                val response = RetrofitInstance.authApi.login(LoginRequest(email.trim(), password))
-                TokenManager.saveTokens(response.accessToken, response.refreshToken)
+                repository.login(email.trim(), password)
                 _uiState.value = LoginUiState(isSuccess = true)
             } catch (e: HttpException) {
                 _uiState.value = LoginUiState(

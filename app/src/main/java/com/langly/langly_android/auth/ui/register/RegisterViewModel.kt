@@ -3,14 +3,15 @@ package com.langly.langly_android.auth.ui.register
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.langly.langly_android.auth.data.dto.RegisterRequest
-import com.langly.langly_android.core.network.RetrofitInstance
+import com.langly.langly_android.auth.data.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class RegisterViewModel : ViewModel() {
+
+    private val repository = AuthRepository()
 
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
@@ -30,10 +31,8 @@ class RegisterViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = RegisterUiState(isLoading = true)
             try {
-                val response = RetrofitInstance.authApi.register(
-                    RegisterRequest(trimmedEmail, password)
-                )
-                _uiState.value = if (response.isSuccessful) {
+                val registered = repository.register(trimmedEmail, password)
+                _uiState.value = if (registered) {
                     RegisterUiState(isSuccess = true)
                 } else {
                     RegisterUiState(

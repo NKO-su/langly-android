@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.langly.langly_android.article.list.ArticleViewModel
+import com.langly.langly_android.article.ui.list.ArticleViewModel
 import com.langly.langly_android.translate.state.WordPopupViewModel
 
 @Composable

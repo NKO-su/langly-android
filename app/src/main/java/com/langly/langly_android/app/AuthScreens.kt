@@ -6,8 +6,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import com.langly.langly_android.auth.login.LoginScreen
-import com.langly.langly_android.auth.register.RegisterScreen
+import com.langly.langly_android.auth.ui.login.LoginScreen
+import com.langly.langly_android.auth.ui.register.RegisterScreen
 import kotlinx.serialization.Serializable
 
 @Serializable

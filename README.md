@@ -32,8 +32,10 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Tự cài lại từ điển từ assets khi phiên bản từ điển (`DICT_VERSION`) tăng
 -   Tạo nhóm ôn tập trong tab Ôn tập; tên nhóm không được rỗng và không được trùng (bỏ dấu cách hai đầu, không phân biệt hoa thường)
 -   Hiển thị danh sách nhóm ôn tập, nhóm mới tạo nằm trên cùng, có trạng thái đang tải và trạng thái chưa có nhóm
--   Mở một nhóm ôn tập để xem các từ trong nhóm (hiện chưa có chức năng thêm từ)
--   Nâng cấp cơ sở dữ liệu Room từ version 1 lên 3 bằng migration, giữ nguyên từ đã lưu
+-   Thêm từ đã lưu vào nhóm ôn tập (mỗi từ chỉ thuộc một nhóm); gỡ từ khỏi nhóm và xóa nhóm, có hộp thoại xác nhận
+-   Phiên ôn tập: xem nghĩa, gõ lại từ, xem đáp án rồi tự chấm một trong 4 mức
+-   Lên lịch ôn theo thuật toán SM-2 và ghi lại lịch sử chấm điểm
+-   Nâng cấp cơ sở dữ liệu Room từ version 1 lên 5 bằng migration, giữ nguyên từ đã lưu
 
 ## Tech Stack
 
@@ -60,38 +62,44 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 
 Ứng dụng được tổ chức theo tính năng (package-by-feature), mỗi tính năng chia tiếp theo loại file:
 
-- `app/`: vỏ ứng dụng, chọn màn hình theo trạng thái đăng nhập, điều hướng giữa các màn hình xác thực, ba tab Đọc, Từ đã lưu và Ôn tập (mỗi tab là một vỏ điều hướng giữ back stack riêng), khai báo route
+- `app/`: vỏ ứng dụng, chọn màn hình theo trạng thái đăng nhập và điều hướng giữa các màn hình xác thực
+    - `app/navigation/`: ba tab Đọc, Từ đã lưu, Ôn tập (mỗi tab giữ back stack riêng) và khai báo route
+    - `app/bars/`: thanh trên và thanh điều hướng dưới
 - `auth/`: xác thực
-    - `auth/data/`: `AuthApi`, request/response, `TokenManager`, `AuthSession`, `AuthState`
-    - `auth/login/`, `auth/register/`: màn hình, ViewModel và UiState
+    - `auth/data/`: `AuthApi`, `AuthRepository`, `TokenManager`, `AuthSession`; request/response trong `dto/`
+    - `auth/ui/`: `AuthState`, màn hình đăng nhập (`login/`) và đăng ký (`register/`)
 - `article/`: bài báo
-    - `article/data/`: `ArticleApi` và các model bài báo
-    - `article/list/`: danh sách bài báo theo trang
-    - `article/detail/`: chi tiết bài báo
-    - `article/reader/`: hiển thị nội dung HTML, chọn từ, gạch chân từ đã lưu
+    - `article/data/`: `ArticleApi`, `ArticleRepository` và các model bài báo
+    - `article/ui/list/`, `article/ui/detail/`: danh sách và chi tiết bài báo
+    - `article/ui/reader/`: hiển thị nội dung HTML, chọn từ, gạch chân từ đã lưu
 - `translate/`: tra cứu và dịch
     - `translate/state/`: `WordPopupViewModel`, `WordPopupState`, `PhraseState`
     - `translate/engine/`: `PhraseTranslator` (Google ML Kit)
     - `translate/card/`: nội dung thẻ kết quả
     - `translate/fab/`: nút nổi, thẻ mở rộng, vuốt để lưu
-- `dictionary/`: cài đặt, đọc dữ liệu từ điển SQLite và xử lý tra cứu các dạng từ
+- `dictionary/`: từ điển cục bộ
+    - `dictionary/data/`: cài đặt và đọc cơ sở dữ liệu SQLite
+    - `dictionary/lookup/`: `DictionaryRepository`, xử lý các dạng từ và tìm từ gốc
 - `vocab/`: từ vựng đã lưu
-    - `vocab/data/`: `VocabWord`, `VocabWordDao`, `MeaningFormat`
-    - `vocab/ui/`: danh sách, chi tiết từ đã lưu và ViewModel
+    - `vocab/data/`: `VocabWord`, `VocabWordDao`, `VocabRepository`, `MeaningFormat`
+    - `vocab/ui/list/`, `vocab/ui/detail/`: danh sách và chi tiết từ đã lưu
 - `review/`: ôn tập từ vựng
-    - `review/data/`: `ReviewGroup`, `ReviewWord` (entity), `ReviewGroupDao`, `ReviewWordDao`, `ReviewGroupRepository`, `ReviewWordRepository`
-    - `review/ui/`: `ReviewGroupListScreen`, `ReviewGroupDetailScreen` và các ViewModel của chúng
+    - `review/data/`: các entity, DAO, `ReviewGroupRepository`, `ReviewWordRepository`
+    - `review/domain/`: `Sm2Scheduler`, `ReviewQueue` (logic thuần, không phụ thuộc Android)
+    - `review/ui/`: `groups/`, `detail/`, `pick/`, `session/`
 - `core/`: phần dùng chung
-    - `core/database/`: `AppDatabase` (Room, version 3, gồm `VocabWord`, `ReviewGroup`, `ReviewWord`)
+    - `core/database/`: `AppDatabase` (Room, version 5) và `AuthTokenProvider.kt` (khai báo package `auth.data`)
     - `core/network/`: địa chỉ backend, Retrofit/OkHttp, gắn token và làm mới token
     - `core/theme/`: màu, kiểu chữ, theme
 
-Phần lớn ứng dụng không có tầng Repository riêng: ViewModel gọi trực tiếp `RetrofitInstance`, DAO Room và các object từ điển. Riêng tính năng Ôn tập có Repository (`ReviewGroupRepository`, `ReviewWordRepository`) nằm giữa DAO và ViewModel, giữ luật nghiệp vụ (chuẩn hóa tên và từ, chặn tên rỗng, dịch lỗi trùng của database thành kết quả có tên).
+ViewModel không gọi trực tiếp API hay DAO mà đi qua Repository: `AuthRepository`, `ArticleRepository`, `DictionaryRepository`, `VocabRepository`, `ReviewGroupRepository`, `ReviewWordRepository`.
+
+`core/network` không import feature nào. Nó khai báo interface `TokenProvider`; `AuthTokenProvider` (package `auth.data`, file nằm ở `core/database/`) hiện thực interface này và được `LanglyApplication` truyền vào `RetrofitInstance`. Mỗi feature tự tạo API của mình từ `RetrofitInstance.retrofit`.
 
 Luồng dữ liệu cơ bản:
 
 1.  Người dùng thao tác trên màn hình Compose.
-2.  ViewModel gọi API thông qua `RetrofitInstance` (`core/network`) và các interface `AuthApi`, `ArticleApi`.
+2.  ViewModel gọi Repository; Repository gọi `AuthApi` hoặc `ArticleApi`.
 3.  Retrofit gửi HTTP request đến backend.
 4.  Response được chuyển thành các model nằm cạnh API (`auth/data/`, `article/data/`).
 5.  ViewModel cập nhật `StateFlow`; giao diện quan sát state và hiển thị kết quả.
@@ -124,88 +132,114 @@ com.langly.langly_android
 ├── MainActivity.kt
 ├── app/
 │   ├── AuthScreens.kt
+│   ├── bars/
+│   │   ├── MainBottomBar.kt
+│   │   └── MainTopBar.kt
 │   ├── LanglyApp.kt
 │   ├── LoadingScreen.kt
-│   ├── MainBars.kt
 │   ├── MainContent.kt
-│   ├── MainTab.kt
-│   ├── ReaderRoutes.kt
-│   ├── ReaderTab.kt
-│   ├── ReviewRoutes.kt
-│   ├── ReviewTab.kt
-│   ├── WordRoutes.kt
-│   └── WordsTab.kt
+│   └── navigation/
+│       ├── MainTab.kt
+│       ├── ReaderRoutes.kt
+│       ├── ReaderTab.kt
+│       ├── ReviewRoutes.kt
+│       ├── ReviewTab.kt
+│       ├── WordRoutes.kt
+│       └── WordsTab.kt
 ├── article/
 │   ├── data/
 │   │   ├── ArticleApi.kt
 │   │   ├── ArticleDetail.kt
 │   │   ├── ArticlePageResponse.kt
+│   │   ├── ArticleRepository.kt
 │   │   └── ArticleSummary.kt
-│   ├── detail/
-│   │   ├── ArticleDetailContent.kt
-│   │   ├── ArticleDetailScreen.kt
-│   │   ├── ArticleDetailUiState.kt
-│   │   ├── ArticleDetailViewModel.kt
-│   │   ├── ArticleMessage.kt
-│   │   └── PoweredByGuardian.kt
-│   ├── list/
-│   │   ├── ArticleListScreen.kt
-│   │   ├── ArticleUiState.kt
-│   │   └── ArticleViewModel.kt
-│   └── reader/
-│       ├── ArticleBody.kt
-│       ├── SavedWordUnderline.kt
-│       └── WordRanges.kt
+│   └── ui/
+│       ├── detail/
+│       │   ├── ArticleDetailContent.kt
+│       │   ├── ArticleDetailScreen.kt
+│       │   ├── ArticleDetailUiState.kt
+│       │   ├── ArticleDetailViewModel.kt
+│       │   ├── ArticleMessage.kt
+│       │   └── PoweredByGuardian.kt
+│       ├── list/
+│       │   ├── ArticleListScreen.kt
+│       │   ├── ArticleUiState.kt
+│       │   └── ArticleViewModel.kt
+│       └── reader/
+│           ├── ArticleBody.kt
+│           ├── SavedWordUnderline.kt
+│           └── WordRanges.kt
 ├── auth/
 │   ├── data/
 │   │   ├── AuthApi.kt
-│   │   ├── AuthResponse.kt
+│   │   ├── AuthRepository.kt
 │   │   ├── AuthSession.kt
-│   │   ├── AuthState.kt
-│   │   ├── LoginRequest.kt
-│   │   ├── RefreshRequest.kt
-│   │   ├── RegisterRequest.kt
+│   │   ├── dto/
+│   │   │   ├── AuthResponse.kt
+│   │   │   ├── LoginRequest.kt
+│   │   │   ├── RefreshRequest.kt
+│   │   │   └── RegisterRequest.kt
 │   │   └── TokenManager.kt
-│   ├── login/
-│   │   ├── LoginScreen.kt
-│   │   ├── LoginUiState.kt
-│   │   └── LoginViewModel.kt
-│   └── register/
-│       ├── RegisterScreen.kt
-│       ├── RegisterUiState.kt
-│       └── RegisterViewModel.kt
+│   └── ui/
+│       ├── AuthState.kt
+│       ├── login/
+│       │   ├── LoginScreen.kt
+│       │   ├── LoginUiState.kt
+│       │   └── LoginViewModel.kt
+│       └── register/
+│           ├── RegisterScreen.kt
+│           ├── RegisterUiState.kt
+│           └── RegisterViewModel.kt
 ├── core/
 │   ├── database/
-│   │   └── AppDatabase.kt
+│   │   ├── AppDatabase.kt
+│   │   └── AuthTokenProvider.kt
 │   ├── network/
 │   │   ├── ApiConfig.kt
 │   │   ├── AuthInterceptor.kt
 │   │   ├── RetrofitInstance.kt
-│   │   └── TokenAuthenticator.kt
+│   │   ├── TokenAuthenticator.kt
+│   │   └── TokenProvider.kt
 │   └── theme/
 │       ├── Color.kt
 │       ├── Theme.kt
 │       └── Type.kt
 ├── dictionary/
-│   ├── BaseWord.kt
-│   ├── DictionaryDatabase.kt
-│   ├── DictionaryInstaller.kt
-│   ├── DictionaryModels.kt
-│   ├── FormAwareLookup.kt
-│   └── WordForms.kt
+│   ├── data/
+│   │   ├── DictionaryDatabase.kt
+│   │   ├── DictionaryInstaller.kt
+│   │   └── DictionaryModels.kt
+│   └── lookup/
+│       ├── BaseWord.kt
+│       ├── DictionaryRepository.kt
+│       ├── FormAwareLookup.kt
+│       └── WordForms.kt
 ├── review/
 │   ├── data/
 │   │   ├── ReviewGroup.kt
 │   │   ├── ReviewGroupDao.kt
 │   │   ├── ReviewGroupRepository.kt
+│   │   ├── ReviewLog.kt
 │   │   ├── ReviewWord.kt
 │   │   ├── ReviewWordDao.kt
+│   │   ├── ReviewWordItem.kt
 │   │   └── ReviewWordRepository.kt
+│   ├── domain/
+│   │   ├── ReviewQueue.kt
+│   │   └── Sm2Scheduler.kt
 │   └── ui/
-│       ├── ReviewGroupDetailScreen.kt
-│       ├── ReviewGroupDetailViewModel.kt
-│       ├── ReviewGroupListScreen.kt
-│       └── ReviewViewModel.kt
+│       ├── detail/
+│       │   ├── ReviewGroupDetailScreen.kt
+│       │   └── ReviewGroupDetailViewModel.kt
+│       ├── groups/
+│       │   ├── ReviewGroupListScreen.kt
+│       │   └── ReviewGroupListViewModel.kt
+│       ├── pick/
+│       │   ├── PickWordsScreen.kt
+│       │   └── PickWordsViewModel.kt
+│       └── session/
+│           ├── ReviewSessionScreen.kt
+│           └── ReviewSessionViewModel.kt
 ├── translate/
 │   ├── card/
 │   │   ├── FullContent.kt
@@ -231,15 +265,18 @@ com.langly.langly_android
 └── vocab/
     ├── data/
     │   ├── MeaningFormat.kt
+    │   ├── VocabRepository.kt
     │   ├── VocabWord.kt
     │   └── VocabWordDao.kt
     └── ui/
-        ├── SavedWordListItem.kt
-        ├── SavedWordsScreen.kt
-        ├── SavedWordsViewModel.kt
-        ├── WordDetailContent.kt
-        ├── WordDetailScreen.kt
-        └── WordDetailViewModel.kt
+        ├── detail/
+        │   ├── WordDetailContent.kt
+        │   ├── WordDetailScreen.kt
+        │   └── WordDetailViewModel.kt
+        └── list/
+            ├── SavedWordListItem.kt
+            ├── SavedWordsScreen.kt
+            └── SavedWordsViewModel.kt
 ```
 
 ## Authentication
@@ -248,13 +285,13 @@ com.langly.langly_android
 
 - Người dùng nhập email và mật khẩu.
 - Ứng dụng kiểm tra định dạng email và yêu cầu mật khẩu tối thiểu 8 ký tự.
-- `RegisterViewModel` gửi request đăng ký đến backend qua `AuthApi`.
+- `RegisterViewModel` gửi request đăng ký đến backend qua `AuthRepository`.
 - Người dùng cần xác nhận đăng ký qua email theo quy trình của backend.
 
 ### Đăng nhập
 
 - Người dùng gửi email và mật khẩu đến backend.
-- Khi đăng nhập thành công, `LoginViewModel` lưu Access Token và Refresh Token qua `TokenManager` (DataStore).
+- Khi đăng nhập thành công, `AuthRepository` lưu Access Token và Refresh Token qua `TokenManager` (DataStore).
 - Trạng thái xác thực (`AuthState`: `Loading`, `LoggedIn`, `LoggedOut`) lấy từ `TokenManager.authState` và được `LanglyApp` dùng để chọn giữa màn hình đăng nhập và nội dung ứng dụng.
 
 
@@ -262,17 +299,17 @@ com.langly.langly_android
 
 `LoginScreen` mở luồng đăng nhập Google bằng AndroidX Browser Custom Tabs.
 -   Backend chuyển kết quả đăng nhập về ứng dụng thông qua deep link `ourilang://auth`.
--   `MainActivity` chuyển intent cho `AuthSession.handleRedirect`, nơi đọc các query parameter `access` và `refresh` rồi lưu token thông qua `TokenManager`.
+-   `MainActivity` chuyển intent cho `AuthSession.handleRedirect`, nơi đọc các query parameter `access` và `refresh` rồi lưu token thông qua `AuthRepository`.
 
 ### Làm mới token
 
 - `AuthInterceptor` thêm Access Token vào request được bảo vệ.
-- Khi server yêu cầu xác thực lại, `TokenAuthenticator` dùng Refresh Token để yêu cầu token mới.
+- Khi server yêu cầu xác thực lại, `TokenAuthenticator` gọi `TokenProvider.refreshAccessToken()`; `AuthTokenProvider` dùng Refresh Token để yêu cầu token mới.
 - Nếu làm mới thành công, ứng dụng lưu token mới và thử lại request ban đầu.
 - Nếu server từ chối Refresh Token bằng mã lỗi 4xx, ứng dụng xóa token đã lưu và quay về màn hình đăng nhập.
 
 ### Đăng xuất
-`AuthSession.logout()` gửi Refresh Token đến endpoint đăng xuất của backend, sau đó xóa token cục bộ để cập nhật trạng thái đăng nhập. Khi đăng xuất, `LanglyApp` đưa cả ba back stack (Đọc, Từ đã lưu, Ôn tập) về màn hình đầu.
+`AuthSession.logout()` chuyển cho `AuthRepository`, nơi gửi Refresh Token đến endpoint đăng xuất của backend rồi xóa token cục bộ để cập nhật trạng thái đăng nhập. Khi đăng xuất, `LanglyApp` đưa cả ba back stack (Đọc, Từ đã lưu, Ôn tập) về màn hình đầu.
 
 ## Article System
 
@@ -285,7 +322,7 @@ com.langly.langly_android
 - `ArticleApi` gọi `GET /api/articles/{id}`.
 - `ArticleDetailViewModel` quản lý trạng thái đang tải, thành công, lỗi mạng và bài báo không còn tồn tại.
 - `ArticleDetailScreen` hiển thị các trạng thái của bài báo; `ArticleDetailContent` dựng tiêu đề, tác giả, ngày đăng và nội dung.
-- `ArticleBody` (`article/reader/`) chịu trách nhiệm hiển thị phần nội dung bài báo.
+- `ArticleBody` (`article/ui/reader/`) chịu trách nhiệm hiển thị phần nội dung bài báo.
 - `ArticleBody` chuyển nội dung HTML thành văn bản có định dạng, cho phép chạm vào một từ hoặc nhấn giữ và kéo để chọn đoạn văn bản.
 - Những từ đã lưu được đánh dấu trong nội dung bài báo thông qua dữ liệu từ `WordPopupViewModel` (`SavedWordUnderline.kt`, ranh giới từ ở `WordRanges.kt`).
 
@@ -298,6 +335,7 @@ com.langly.langly_android
 -   `DictionaryDatabase` truy vấn từ, nghĩa, từ loại, ví dụ và phiên âm từ SQLite.
 -   `FormAwareLookup` thử tra cứu chính xác trước, sau đó thử các dạng từ được tạo bởi `WordForms`.
 -   `BaseWord` hỗ trợ tìm từ gốc khi kết quả tra cứu có dạng biến đổi.
+-   `DictionaryRepository` chờ từ điển cài xong, rồi trả về các nghĩa và từ gốc cho `WordPopupViewModel`.
 
 ### Dịch cụm từ
 
@@ -315,14 +353,15 @@ com.langly.langly_android
 
 ## Vocabulary Management
 
--   `AppDatabase` (`core/database/`) tạo cơ sở dữ liệu Room cục bộ tên `user_vocab.db`, hiện ở version 3 và chứa ba bảng: `vocab_words`, `review_groups` và `review_words`.
--   Hai migration `MIGRATION_1_2` (tạo `review_groups`) và `MIGRATION_2_3` (tạo `review_words`) nâng cấp database mà vẫn giữ nguyên dữ liệu `vocab_words`.
+-   `AppDatabase` (`core/database/`) tạo cơ sở dữ liệu Room cục bộ tên `user_vocab.db`, hiện ở version 5 và chứa bốn bảng: `vocab_words`, `review_groups`, `review_words` và `review_logs`.
+-   Bốn migration (`MIGRATION_1_2` đến `MIGRATION_4_5`) giữ nguyên dữ liệu `vocab_words`. Riêng `MIGRATION_3_4` tạo lại bảng `review_words`, nên các từ ôn tạo ở version 3 bị xóa.
 -   `VocabWord` (`vocab/data/`) biểu diễn một mục từ đã lưu, gồm từ, nghĩa, ghi chú và
     thời điểm lưu.
 -   `VocabWordDao` cung cấp thao tác thêm, lấy danh sách, tìm kiếm, lấy
     chi tiết, đếm số lần lưu, cập nhật và xóa từ.
 -   `MeaningFormat.kt` quy định cách lưu nhiều nghĩa trong một cột (mỗi nghĩa một dòng).
--   `WordPopupViewModel` lưu từ được tra cứu vào Room.
+-   `VocabRepository` là lớp trung gian duy nhất giữa các ViewModel và `VocabWordDao`.
+-   `WordPopupViewModel` lưu từ được tra cứu qua `VocabRepository`.
 -   `SavedWordsViewModel` quản lý truy vấn tìm kiếm, chọn nhiều từ, xóa và hoàn tác xóa.
 -   `WordDetailViewModel` đọc một mục từ theo id và lưu ghi chú chỉnh sửa.
 -   `SavedWordsScreen` hiển thị danh sách từ đã lưu; `WordDetailScreen` hiển thị chi tiết
@@ -330,34 +369,49 @@ com.langly.langly_android
 
 ## Review (Ôn tập)
 
-Trạng thái hiện tại: đã làm phần tạo nhóm, danh sách nhóm, màn hình một nhóm và tầng dữ liệu của từ ôn. Chưa làm: màn hình chọn từ đã lưu để thêm vào nhóm, phiên ôn tập, lịch ôn SM-2 và thống kê.
+Đã có: nhóm ôn tập, chọn từ đã lưu để thêm vào nhóm, gỡ từ, xóa nhóm, phiên ôn tập, lịch ôn SM-2 và lịch sử chấm. Chưa có: thống kê.
 
 ### Điều hướng
 
--   `MainTab.REVIEW` là tab thứ ba; `MainBottomBar` có nút "Ôn tập" và `MainContent` dựng `ReviewTab` với khóa trạng thái riêng `tab_review`.
--   `ReviewTab` (`app/`) là vỏ điều hướng giống `ReaderTab` và `WordsTab`: giữ `reviewBackStack` do `LanglyApp` truyền xuống, dùng `NavDisplay` để chọn màn hình theo route.
--   `ReviewRoutes.kt` khai báo `ReviewGroupListRoute` (danh sách nhóm) và `ReviewGroupDetailRoute(id)` (một nhóm).
+-   `ReviewTab` (`app/navigation/`) giữ back stack của tab Ôn tập.
+-   `ReviewRoutes.kt` khai báo `ReviewGroupListRoute`, `ReviewGroupDetailRoute(id)`, `PickWordsRoute(groupId)` và `ReviewSessionRoute(groupId)`.
 
 ### Dữ liệu (`review/data/`)
 
--   `ReviewGroup` (bảng `review_groups`): `id` (tự tăng), `name` (tên hiển thị), `nameKey` (tên hạ chữ thường để so sánh), `createdAt` (mili giây). Chỉ mục `unique` trên `nameKey`.
--   `ReviewWord` (bảng `review_words`): `id`, `groupId`, `word`, `wordKey`, `meaning`, `status` (`ReviewStatus.IN_PROGRESS` hoặc `DONE`), `addedAt`. Khóa ngoại `groupId` tới `review_groups` với `ON DELETE CASCADE` (xóa nhóm thì xóa từ trong nhóm); chỉ mục `unique` trên `wordKey` (một từ chỉ thuộc một nhóm). Từ là bản sao độc lập với `vocab_words`.
--   `ReviewGroupDao`: `insert`, `observeAll` (`createdAt` giảm dần), `observeById`.
--   `ReviewWordDao`: `insertAll` (bỏ qua dòng trùng `wordKey`), `observeByGroup`, `observeAllWordKeys`.
--   `ReviewGroupRepository.create` cắt dấu cách hai đầu, từ chối tên rỗng, tạo `nameKey` bằng `lowercase()` và bắt `SQLiteConstraintException` để trả về `DuplicateName`. Kết quả gồm `CreateGroupResult.Success`, `EmptyName`, `DuplicateName`.
--   `ReviewWordRepository.addWords` chuẩn hóa từ, bỏ từ rỗng và từ trùng trong cùng lần thêm, trả về số dòng thực sự được thêm; `usedWordKeys` là tập các từ đã nằm trong một nhóm.
+-   `ReviewGroup` (bảng `review_groups`): tên hiển thị, `nameKey` (tên hạ chữ thường, `unique`) và thời điểm tạo.
+-   `ReviewWord` (bảng `review_words`): liên kết một từ đã lưu (`sourceWordId`, `unique`) với một nhóm, kèm `easeFactor`, `intervalDays`, `repetitions`, `dueAt`. Xóa nhóm hoặc xóa từ đã lưu thì dòng này bị xóa theo (`ON DELETE CASCADE`).
+-   `ReviewLog` (bảng `review_logs`): mỗi lần chấm một dòng.
+-   `ReviewWordItem`: dữ liệu ghép từ `review_words` và `vocab_words` để hiển thị.
 
-### Giao diện (`review/ui/`)
+### Thêm từ vào nhóm
 
--   `ReviewViewModel` (`AndroidViewModel`) giữ `groups` (`null` khi đang tải, danh sách rỗng khi chưa có nhóm) và `nameError` (`NameError.EMPTY` hoặc `NameError.DUPLICATE`).
--   `ReviewGroupListScreen` hiển thị ba trạng thái: đang tải, chưa có nhóm (kèm nút Tạo nhóm) và danh sách nhóm; bấm vào nhóm thì mở màn hình nhóm. Hộp thoại nhập tên giữ tên đang gõ và chỉ đóng khi tạo thành công.
--   `ReviewGroupDetailViewModel` (tạo bằng factory với `groupId`) giữ `group` và `words` của nhóm đang xem.
--   `ReviewGroupDetailScreen` hiển thị tên nhóm và các từ trong nhóm, có nút Quay lại.
+`PickWordsViewModel` hiển thị các từ đã lưu chưa thuộc nhóm nào. Từ mới thêm đến hạn ôn ngay.
+
+### Phiên ôn tập
+
+1.  `ReviewSessionViewModel` lấy các thẻ đến hạn (`dueAt <= now`) của nhóm.
+2.  Màn hình hiển thị nghĩa; người dùng gõ từ rồi xem đáp án.
+3.  Người dùng tự chấm: 1 Nhớ rõ, 2 Nhớ được, 3 Khó, 4 Quên. Mỗi lần chấm được ghi vào `review_logs`.
+4.  `ReviewQueue` quyết định thẻ quay lại lúc nào:
+    -   Mức 4, 3, 2: chèn lại sau tối đa 2, 4, 8 thẻ.
+    -   Mức 1 ở lần hiện đầu tiên: đưa xuống cuối hàng.
+    -   Thẻ rời phiên khi được chấm mức 1 từ lần hiện thứ hai, hoặc đã hiện 6 lần.
+5.  Khi thẻ rời phiên, `Sm2Scheduler` tính lịch mới dựa trên **mức chấm đầu tiên** trong phiên:
+    -   Mức 4: ôn lại sau 1 ngày, đếm lại từ đầu.
+    -   Mức khác: 1 ngày, rồi 6 ngày, sau đó nhân với `easeFactor` (tối thiểu 1.3).
 
 ### Luật tên nhóm
 
 -   Tên không được rỗng và không được trùng; "Từ vựng", "từ vựng" và "Từ vựng " là cùng một tên.
 -   Database phán quyết bằng chỉ mục `unique`; việc chuẩn hóa tên do Kotlin làm vì so sánh không phân biệt hoa thường có sẵn của SQLite chỉ đúng với chữ Latin không dấu.
+
+## Testing
+
+`VocabWordDaoTest` (`app/src/androidTest/`) kiểm tra DAO từ vựng, cần emulator hoặc thiết bị thật:
+
+``` text
+.\gradlew connectedDebugAndroidTest
+```
 
 ## Backend Connection
 

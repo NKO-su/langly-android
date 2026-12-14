@@ -1,16 +1,14 @@
 package com.langly.langly_android.core.network
 
-import com.langly.langly_android.auth.data.TokenManager
-import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
 
-class AuthInterceptor : Interceptor {
+class AuthInterceptor(private val tokens: TokenProvider) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
 
-        val token = runBlocking { TokenManager.getAccessToken() }
+        val token = tokens.accessToken()
 
         val newRequest = if (token != null) {
             originalRequest.newBuilder()

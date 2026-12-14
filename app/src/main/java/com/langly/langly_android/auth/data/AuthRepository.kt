@@ -5,7 +5,9 @@ import com.langly.langly_android.auth.data.dto.RefreshRequest
 import com.langly.langly_android.auth.data.dto.RegisterRequest
 import com.langly.langly_android.core.network.RetrofitInstance
 
-class AuthRepository(private val api: AuthApi = RetrofitInstance.authApi) {
+class AuthRepository(
+    private val api: AuthApi = RetrofitInstance.retrofit.create(AuthApi::class.java)
+) {
 
     suspend fun login(email: String, password: String) {
         val response = api.login(LoginRequest(email, password))

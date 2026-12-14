@@ -5,11 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.langly.langly_android.core.database.AppDatabase
-import com.langly.langly_android.dictionary.data.DictionaryInstaller
-import com.langly.langly_android.dictionary.data.DictionaryMeaning
-import com.langly.langly_android.dictionary.data.DictionaryState
-import com.langly.langly_android.dictionary.lookup.findBaseWord
-import com.langly.langly_android.dictionary.lookup.lookupWithForms
+import com.langly.langly_android.dictionary.lookup.DictionaryRepository
 import com.langly.langly_android.translate.engine.PhraseTranslator
 import com.langly.langly_android.vocab.data.VocabRepository
 import com.langly.langly_android.vocab.data.VocabWord
@@ -24,15 +20,15 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 class WordPopupViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = VocabRepository(
+    private val vocabRepository = VocabRepository(
         AppDatabase.getInstance(application).vocabWordDao()
     )
+    private val dictionaryRepository = DictionaryRepository(application)
 
-    val savedWords: StateFlow<Set<String>> = repository.words
+    val savedWords: StateFlow<Set<String>> = vocabRepository.words
         .map { list -> list.map { it.word.lowercase() }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
@@ -75,27 +71,16 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
                 return@launch
             }
             val result = try {
-                val dictionaryState = DictionaryInstaller.state.first { it != DictionaryState.PREPARING }
-                if (dictionaryState == DictionaryState.FAILED) {
-                    throw IOException("Dictionary unavailable")
-                }
-                val meanings: List<DictionaryMeaning> = lookupWithForms(getApplication(), text)
-                val entryWord = meanings.firstOrNull()?.headword ?: text
-                val baseWord =
-                    if (meanings.isNotEmpty() && entryWord.equals(text, ignoreCase = true)) {
-                        findBaseWord(getApplication(), text)
-                    } else {
-                        null
-                    }
-                WordPopupState(
+                val found = dictionaryRepository.lookup(text)
+                val popup = WordPopupState(
                     text = text,
-                    meanings = meanings,
+                    meanings = found.meanings,
                     isLoading = false,
                     isPhrase = isPhrase,
-                    savedCount = repository.countByWord(entryWord),
                     fromInput = fromInput,
-                    baseWord = baseWord
+                    baseWord = found.baseWord
                 )
+                popup.copy(savedCount = vocabRepository.countByWord(popup.entryWord))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -142,7 +127,7 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
         val meaning = joinMeanings(current.meanings.map { it.definition })
 
         viewModelScope.launch {
-            repository.add(
+            vocabRepository.add(
                 VocabWord(
                     word = entryWord,
                     meaning = meaning,
@@ -161,7 +146,7 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
         val trimmedWord = word.trim()
         if (trimmedWord.isEmpty()) return
         viewModelScope.launch {
-            repository.add(
+            vocabRepository.add(
                 VocabWord(
                     word = trimmedWord,
                     meaning = meaning.trim(),

@@ -28,6 +28,7 @@ import com.langly.langly_android.app.navigation.ReviewGroupListRoute
 import com.langly.langly_android.app.navigation.WordListRoute
 import com.langly.langly_android.auth.data.TokenManager
 import com.langly.langly_android.auth.ui.AuthState
+import com.langly.langly_android.settings.SettingsScreen
 import com.langly.langly_android.translate.fab.TranslateFab
 import com.langly.langly_android.translate.state.WordPopupViewModel
 import kotlinx.coroutines.launch
@@ -38,6 +39,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
     val authState by authFlow.collectAsState(initial = AuthState.Loading)
 
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.READ) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val readBackStack = rememberNavBackStack(ArticleListRoute)
     val wordsBackStack = rememberNavBackStack(WordListRoute)
     val reviewBackStack = rememberNavBackStack(ReviewGroupListRoute)
@@ -56,6 +58,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
             reviewBackStack.clear()
             reviewBackStack.add(ReviewGroupListRoute)
             selectedTab = MainTab.READ
+            showSettings = false
         }
     }
 
@@ -66,7 +69,7 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
                 if (authState == AuthState.LoggedIn &&
                     (selectedTab == MainTab.WORDS || readBackStack.lastOrNull() !is ArticleDetailRoute)
                 ) {
-                    MainTopBar(onLogout = { scope.launch { onLogout() } })
+                    MainTopBar(onOpenSettings = { showSettings = true })
                 }
             },
             bottomBar = {
@@ -105,6 +108,13 @@ fun LanglyApp(onLogout: suspend () -> Unit) {
             TranslateFab(
                 viewModel = popupViewModel,
                 bottomPadding = bottomBarHeight
+            )
+        }
+
+        if (authState == AuthState.LoggedIn && showSettings) {
+            SettingsScreen(
+                onBack = { showSettings = false },
+                onLogout = { scope.launch { onLogout() } }
             )
         }
     }

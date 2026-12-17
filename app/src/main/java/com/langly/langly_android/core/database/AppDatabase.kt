@@ -13,6 +13,8 @@ import com.langly.langly_android.review.data.ReviewWord
 import com.langly.langly_android.review.data.ReviewWordDao
 import com.langly.langly_android.vocab.data.VocabWord
 import com.langly.langly_android.vocab.data.VocabWordDao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Database(
     entities = [VocabWord::class, ReviewGroup::class, ReviewWord::class, ReviewLog::class],
@@ -28,6 +30,11 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        @Volatile
+        private var currentKey: String? = null
+
+        private val lock = Any()
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -110,16 +117,36 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        fun getInstance(context: Context): AppDatabase =
-            INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "user_vocab.db"
-                )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
-                    .build()
-                    .also { INSTANCE = it }
+        fun isOpenFor(accountKey: String): Boolean = synchronized(lock) {
+            INSTANCE != null && currentKey == accountKey
+        }
+
+        suspend fun openFor(context: Context, accountKey: String) {
+            withContext(Dispatchers.IO) {
+                val appContext = context.applicationContext
+                val dbName = AccountDatabaseFiles.nameFor(accountKey)
+                synchronized(lock) {
+                    if (INSTANCE != null && currentKey == accountKey) return@synchronized
+                    INSTANCE?.close()
+                    AccountDatabaseFiles.claimLegacy(appContext, dbName)
+                    INSTANCE = Room.databaseBuilder(appContext, AppDatabase::class.java, dbName)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                        .build()
+                    currentKey = accountKey
+                }
             }
+        }
+
+        fun closeCurrent() {
+            synchronized(lock) {
+                INSTANCE?.close()
+                INSTANCE = null
+                currentKey = null
+            }
+        }
+
+        @Suppress("UNUSED_PARAMETER")
+        fun getInstance(context: Context): AppDatabase =
+            INSTANCE ?: error("Chưa có tài khoản nào đang mở database")
     }
 }

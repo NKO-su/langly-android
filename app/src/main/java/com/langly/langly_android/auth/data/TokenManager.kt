@@ -26,8 +26,8 @@ object TokenManager {
     val authState: Flow<AuthState>
         get() = context.dataStore.data
             .map { prefs ->
-                if (prefs[REFRESH_TOKEN_KEY] != null) AuthState.LoggedIn
-                else AuthState.LoggedOut
+                val email = prefs[REFRESH_TOKEN_KEY]?.let { JwtPayload.email(it) }
+                if (email != null) AuthState.LoggedIn(email) else AuthState.LoggedOut
             }
             .distinctUntilChanged()
 

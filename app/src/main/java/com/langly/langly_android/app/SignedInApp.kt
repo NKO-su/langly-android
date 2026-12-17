@@ -45,9 +45,16 @@ internal fun SignedInApp(onLogout: suspend () -> Unit) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             topBar = {
-                if (selectedTab == MainTab.WORDS || readBackStack.lastOrNull() !is ArticleDetailRoute) {
-                    MainTopBar(onOpenSettings = { showSettings = true })
-                }
+                val articleOpen = selectedTab == MainTab.READ &&
+                        readBackStack.lastOrNull() is ArticleDetailRoute
+                MainTopBar(
+                    onOpenSettings = { showSettings = true },
+                    onBack = if (articleOpen) {
+                        { readBackStack.removeLastOrNull() }
+                    } else {
+                        null
+                    }
+                )
             },
             bottomBar = {
                 Box(

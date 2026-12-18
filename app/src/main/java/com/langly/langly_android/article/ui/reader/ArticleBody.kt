@@ -1,5 +1,6 @@
 package com.langly.langly_android.article.ui.reader
 
+import com.langly.langly_android.core.theme.ReadingBodyStyle
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +65,7 @@ fun ArticleBody(
 
     Text(
         text = styled,
-        style = MaterialTheme.typography.bodyLarge,
+        style = ReadingBodyStyle,
         onTextLayout = { layout = it },
         modifier = modifier
             .drawBehind {

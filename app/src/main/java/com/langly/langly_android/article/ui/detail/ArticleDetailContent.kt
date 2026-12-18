@@ -15,11 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.text.HtmlCompat
 import com.langly.langly_android.article.data.ArticleDetail
 import com.langly.langly_android.article.ui.list.parsePublished
 import com.langly.langly_android.article.ui.reader.ArticleBody
 import com.langly.langly_android.core.layout.LocalBottomBarInset
+import com.langly.langly_android.core.theme.ReadingBodyStyle
+import com.langly.langly_android.core.theme.ReadingFontFamily
 import java.time.format.DateTimeFormatter
 import kotlin.math.ceil
 
@@ -62,7 +65,13 @@ internal fun ArticleDetailContent(
             ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(article.title, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text = article.title,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontFamily = ReadingFontFamily,
+                letterSpacing = (-0.3).sp
+            )
+        )
         article.byline?.takeIf { it.isNotBlank() }?.let {
             Text(
                 text = it,
@@ -80,7 +89,7 @@ internal fun ArticleDetailContent(
         if (lead.isNotBlank()) {
             Text(
                 text = lead,
-                style = MaterialTheme.typography.bodyLarge,
+                style = ReadingBodyStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

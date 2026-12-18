@@ -20,3 +20,12 @@ File: `app/src/main/assets/dictionary_en_vi.db`
 
 The only change to the original database file is setting
 `PRAGMA user_version = 1`. The data tables are unmodified.
+
+## Fonts
+
+| Font | Dùng cho | Giấy phép | Nguồn |
+|---|---|---|---|
+| Inter | Giao diện (nút, danh sách, thẻ) | SIL Open Font License 1.1 | https://github.com/rsms/inter |
+| Literata | Tiêu đề và nội dung bài đọc | SIL Open Font License 1.1 | https://github.com/googlefonts/literata |
+
+Nội dung giấy phép: `Inter-OFL.txt` và `Literata-OFL.txt`.

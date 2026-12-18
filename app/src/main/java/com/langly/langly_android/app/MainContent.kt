@@ -35,7 +35,7 @@ internal fun MainContent(
     CompositionLocalProvider(LocalBottomBarInset provides bottomInset) {
         Box(modifier = Modifier.fillMaxSize()) {
             when (selectedTab) {
-                MainTab.READ -> saveableStateHolder.SaveableStateProvider("tab_read") {
+                MainTab.HOME, MainTab.READ -> saveableStateHolder.SaveableStateProvider("tab_read") {
                     ReaderTab(
                         backStack = readBackStack,
                         articleViewModel = articleViewModel,

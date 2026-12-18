@@ -49,12 +49,13 @@ private class NavEntry(
 )
 
 private val entries = listOf(
+    NavEntry(MainTab.HOME, "Trang chủ", R.drawable.ic_nav_home),
     NavEntry(MainTab.READ, "Đọc", R.drawable.ic_nav_read),
     NavEntry(MainTab.WORDS, "Từ vựng", R.drawable.ic_nav_words),
     NavEntry(MainTab.REVIEW, "Ôn tập", R.drawable.ic_nav_review)
 )
 
-private val ItemWidth = 84.dp
+private val ItemWidth = 66.dp
 private val BarHeight = 56.dp
 private val BarPadding = 5.dp
 private val NotchGap = 4.dp

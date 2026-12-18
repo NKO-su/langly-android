@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun SignedInApp(onLogout: suspend () -> Unit) {
-    var selectedTab by rememberSaveable { mutableStateOf(MainTab.READ) }
+    var selectedTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val readBackStack = rememberNavBackStack(ArticleListRoute)
     val wordsBackStack = rememberNavBackStack(WordListRoute)
@@ -89,7 +89,7 @@ internal fun SignedInApp(onLogout: suspend () -> Unit) {
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val pairEndMargin = ((maxWidth - BottomBarWidth) / 2)
-            .coerceAtLeast(SCREEN_MARGIN)
+            .coerceAtLeast(0.dp)
         val buttonEndMargin by animateDpAsState(
             targetValue = if (barVisible) pairEndMargin else SCREEN_MARGIN,
             animationSpec = tween(280),
@@ -103,7 +103,7 @@ internal fun SignedInApp(onLogout: suspend () -> Unit) {
                 .fillMaxSize()
                 .nestedScroll(barScroll),
             topBar = {
-                val articleOpen = selectedTab == MainTab.READ &&
+                val articleOpen = (selectedTab == MainTab.HOME || selectedTab == MainTab.READ) &&
                         readBackStack.lastOrNull() is ArticleDetailRoute
                 MainTopBar(
                     onOpenSettings = { showSettings = true },

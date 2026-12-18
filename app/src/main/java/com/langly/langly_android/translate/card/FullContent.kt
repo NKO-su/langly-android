@@ -29,9 +29,7 @@ import com.langly.langly_android.vocab.data.cleanMeaning
 internal fun FullContent(
     state: WordPopupState,
     handleDrag: Modifier,
-    onCollapse: () -> Unit,
-    onSave: () -> Unit,
-    onClose: () -> Unit
+    onCollapse: () -> Unit
 ) {
     val groups = remember(state.meanings) { state.meanings.groupBy { it.partOfSpeech } }
     val phonetic = state.meanings.firstOrNull()?.phonetic
@@ -49,21 +47,13 @@ internal fun FullContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp),
+                .padding(start = 22.dp, end = 22.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = state.entryWord,
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = onClose) { Text("Đóng") }
-            }
+            Text(
+                text = state.entryWord,
+                style = MaterialTheme.typography.headlineLarge
+            )
 
             if (!phonetic.isNullOrBlank()) {
                 Text(
@@ -90,15 +80,6 @@ internal fun FullContent(
                 )
                 list.forEach { MeaningItem(it) }
             }
-        }
-
-        Button(
-            onClick = onSave,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 12.dp)
-        ) {
-            Text("Lưu")
         }
     }
 }

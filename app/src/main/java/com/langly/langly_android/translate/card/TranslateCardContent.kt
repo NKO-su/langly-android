@@ -26,9 +26,7 @@ internal fun TranslateCardContent(
     handleDrag: Modifier,
     onExpand: () -> Unit,
     onSubmit: (String) -> Unit,
-    onSave: () -> Unit,
-    onOpenBase: () -> Unit,
-    onClose: () -> Unit
+    onOpenBase: () -> Unit
 ) {
     val showInput = state == null || state.fromInput
 
@@ -46,18 +44,10 @@ internal fun TranslateCardContent(
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (showInput) "Dịch" else state?.entryWord.orEmpty(),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = onClose) { Text("Đóng") }
-            }
+            Text(
+                text = if (showInput) "Dịch" else state?.entryWord.orEmpty(),
+                style = MaterialTheme.typography.headlineSmall
+            )
 
             if (showInput) {
                 LookupField(onSubmit = onSubmit, showHint = state == null)
@@ -67,7 +57,6 @@ internal fun TranslateCardContent(
                 ResultSection(
                     state = state,
                     showWord = state.fromInput,
-                    onSave = onSave,
                     onOpenBase = onOpenBase
                 )
             }

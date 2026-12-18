@@ -23,7 +23,6 @@ import com.langly.langly_android.translate.state.WordPopupState
 internal fun ColumnScope.ResultSection(
     state: WordPopupState,
     showWord: Boolean,
-    onSave: () -> Unit,
     onOpenBase: () -> Unit
 ) {
     val phonetic = state.meanings.firstOrNull()?.phonetic
@@ -95,14 +94,5 @@ internal fun ColumnScope.ResultSection(
                 }
             }
         }
-    }
-
-    Spacer(modifier = Modifier.weight(1f))
-    Button(
-        onClick = onSave,
-        enabled = state.canSave,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text("Lưu")
     }
 }

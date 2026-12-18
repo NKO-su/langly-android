@@ -188,7 +188,7 @@ fun TranslateFab(
                 .size(width = shellWidth, height = shellHeight)
                 .swipeToSave(
                     state = swipe,
-                    enabled = mode == FabMode.CARD && !dragging,
+                    enabled = (mode == FabMode.CARD || mode == FabMode.FULL) && !dragging,
                     canSave = canSave,
                     thresholdPx = swipeThresholdPx,
                     flyPx = swipeFlyPx,
@@ -213,9 +213,7 @@ fun TranslateFab(
                             handleDrag = cardHandleDrag,
                             onExpand = { isFull = true },
                             onSubmit = viewModel::onTextTyped,
-                            onSave = save,
-                            onOpenBase = viewModel::openBaseWord,
-                            onClose = viewModel::dismiss
+                            onOpenBase = viewModel::openBaseWord
                         )
                     }
                 }
@@ -228,9 +226,7 @@ fun TranslateFab(
                         FullContent(
                             state = shownState,
                             handleDrag = fullHandleDrag,
-                            onCollapse = { isFull = false },
-                            onSave = save,
-                            onClose = viewModel::dismiss
+                            onCollapse = { isFull = false }
                         )
                     }
                 }

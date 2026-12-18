@@ -55,7 +55,7 @@ class ReviewSessionViewModel(
             if (items.isEmpty()) {
                 _state.value = SessionUiState.Empty
             } else {
-                queue = ReviewQueue(items)
+                queue = ReviewQueue(items.shuffled())
                 showNext()
             }
         }

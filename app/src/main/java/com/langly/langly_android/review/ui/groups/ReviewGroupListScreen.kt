@@ -1,5 +1,11 @@
 package com.langly.langly_android.review.ui.groups
 
+import androidx.compose.ui.text.font.FontWeight
+import com.langly.langly_android.review.data.ReviewGroupCount
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +44,15 @@ fun ReviewGroupListScreen(
     viewModel: ReviewViewModel = viewModel()
 ) {
     val groups by viewModel.groups.collectAsState()
+    val counts by viewModel.counts.collectAsState()
     val nameError by viewModel.nameError.collectAsState()
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            viewModel.refreshNow()
+            delay(60_000)
+        }
+    }
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -55,6 +69,7 @@ fun ReviewGroupListScreen(
 
             else -> GroupList(
                 groups = current,
+                counts = counts,
                 onCreate = { showDialog = true },
                 onGroupClick = onGroupClick
             )
@@ -89,6 +104,7 @@ private fun EmptyGroups(onCreate: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun GroupList(
     groups: List<ReviewGroup>,
+    counts: Map<Long, ReviewGroupCount>,
     onCreate: () -> Unit,
     onGroupClick: (Long) -> Unit
 ) {
@@ -108,16 +124,35 @@ private fun GroupList(
             }
         }
         items(groups, key = { it.id }) { group ->
+            val due = counts[group.id]?.due ?: 0
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onGroupClick(group.id) }
             ) {
-                Text(
-                    text = group.name,
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = group.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = due.toString(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (due > 0) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
             }
         }
     }

@@ -9,6 +9,9 @@ class ReviewWordRepository(private val dao: ReviewWordDao) {
 
     fun wordsOf(groupId: Long): Flow<List<ReviewWordItem>> = dao.observeByGroup(groupId)
 
+    fun counts(now: Long): Flow<Map<Long, ReviewGroupCount>> =
+        dao.observeCounts(now).map { list -> list.associateBy { it.groupId } }
+
     suspend fun addWords(groupId: Long, sourceWordIds: List<Long>): Int {
         val now = System.currentTimeMillis()
         val rows = sourceWordIds

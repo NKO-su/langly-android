@@ -1,5 +1,7 @@
 package com.langly.langly_android.review.ui.detail
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -31,7 +33,17 @@ class ReviewGroupDetailViewModel(
     val words: StateFlow<List<ReviewWordItem>?> = wordRepository.wordsOf(groupId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private val now = MutableStateFlow(System.currentTimeMillis())
+
+    val dueCount: StateFlow<Int?> = combine(words, now) { list, time ->
+        list?.count { it.dueAt <= time }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private var deleting = false
+
+    fun refreshNow() {
+        now.value = System.currentTimeMillis()
+    }
 
     fun removeWord(id: Long) {
         viewModelScope.launch {

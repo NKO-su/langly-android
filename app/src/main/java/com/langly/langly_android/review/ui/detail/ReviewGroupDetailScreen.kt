@@ -31,6 +31,7 @@ import com.langly.langly_android.review.data.ReviewWordItem
 fun ReviewGroupDetailScreen(
     group: ReviewGroup?,
     words: List<ReviewWordItem>?,
+    dueCount: Int?,
     onBack: () -> Unit,
     onAddWords: () -> Unit,
     onReview: () -> Unit,
@@ -56,9 +57,20 @@ fun ReviewGroupDetailScreen(
             )
             TextButton(
                 onClick = onReview,
-                enabled = !words.isNullOrEmpty()
-            ) { Text("Ôn") }
+                enabled = (dueCount ?: 0) > 0
+            ) {
+                Text(if ((dueCount ?: 0) > 0) "Ôn ($dueCount)" else "Ôn")
+            }
             TextButton(onClick = onAddWords) { Text("Thêm từ") }
+        }
+
+        if (!words.isNullOrEmpty() && dueCount == 0) {
+            Text(
+                text = "Chưa có từ nào đến hạn ôn.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
         }
 
         Box(

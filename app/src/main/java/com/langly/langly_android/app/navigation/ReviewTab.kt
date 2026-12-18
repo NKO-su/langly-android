@@ -1,5 +1,7 @@
 package com.langly.langly_android.app.navigation
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -50,9 +52,17 @@ internal fun ReviewTab(
                 )
                 val group by detailViewModel.group.collectAsState()
                 val words by detailViewModel.words.collectAsState()
+                val dueCount by detailViewModel.dueCount.collectAsState()
+                LaunchedEffect(detailViewModel) {
+                    while (true) {
+                        detailViewModel.refreshNow()
+                        delay(60_000)
+                    }
+                }
                 ReviewGroupDetailScreen(
                     group = group,
                     words = words,
+                    dueCount = dueCount,
                     onBack = { backStack.removeLastOrNull() },
                     onAddWords = { backStack.add(PickWordsRoute(route.id)) },
                     onReview = { backStack.add(ReviewSessionRoute(route.id)) },

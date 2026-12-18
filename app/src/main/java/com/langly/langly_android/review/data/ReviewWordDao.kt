@@ -27,6 +27,13 @@ interface ReviewWordDao {
     fun observeAllSourceWordIds(): Flow<List<Long>>
 
     @Query(
+        "SELECT groupId AS groupId, COUNT(*) AS total, " +
+                "SUM(CASE WHEN dueAt <= :now THEN 1 ELSE 0 END) AS due " +
+                "FROM review_words GROUP BY groupId"
+    )
+    fun observeCounts(now: Long): Flow<List<ReviewGroupCount>>
+
+    @Query(
         "SELECT r.id AS id, r.groupId AS groupId, r.sourceWordId AS sourceWordId, " +
                 "v.word AS word, v.meaning AS meaning, r.status AS status, r.dueAt AS dueAt " +
                 "FROM review_words r " +

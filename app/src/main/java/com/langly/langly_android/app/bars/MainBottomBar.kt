@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -24,12 +25,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.langly.langly_android.R
 import com.langly.langly_android.app.navigation.MainTab
+import kotlin.math.atan2
+import kotlin.math.sqrt
 
 private class NavEntry(
     val tab: MainTab,
@@ -46,6 +57,43 @@ private val entries = listOf(
 private val ItemWidth = 84.dp
 private val BarHeight = 56.dp
 private val BarPadding = 5.dp
+private val NotchGap = 4.dp
+
+internal val BottomBarWidth = BarPadding * 2 + ItemWidth * entries.size + BarHeight + NotchGap
+internal val BottomBarPillHeight = BarHeight
+internal val BottomBarTopPadding = 8.dp
+internal val BottomBarBottomPadding = 12.dp
+
+private class NotchedPillShape(private val gap: Dp) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val h = size.height
+        val r = h / 2f
+        val cx = size.width - r
+        val notchR = r + with(density) { gap.toPx() }
+        val dx = sqrt(notchR * notchR - r * r)
+        val tipX = cx - dx
+        val theta = Math.toDegrees(atan2(r.toDouble(), dx.toDouble())).toFloat()
+
+        val path = Path().apply {
+            moveTo(tipX, 0f)
+            lineTo(r, 0f)
+            arcTo(Rect(0f, 0f, h, h), 270f, -180f, false)
+            lineTo(tipX, h)
+            arcTo(
+                Rect(cx - notchR, r - notchR, cx + notchR, r + notchR),
+                180f - theta,
+                2f * theta,
+                false
+            )
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
 
 @Composable
 fun MainBottomBar(
@@ -61,16 +109,19 @@ fun MainBottomBar(
 
     Box(
         modifier = Modifier
+            .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 16.dp, top = 8.dp, bottom = 12.dp)
+            .padding(top = BottomBarTopPadding, bottom = BottomBarBottomPadding),
+        contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = CircleShape,
+            shape = NotchedPillShape(NotchGap),
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 8.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+            modifier = Modifier.size(width = BottomBarWidth, height = BarHeight)
         ) {
-            Box(modifier = Modifier.padding(BarPadding)) {
+            Box(modifier = Modifier.padding(start = BarPadding, top = BarPadding)) {
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorX)

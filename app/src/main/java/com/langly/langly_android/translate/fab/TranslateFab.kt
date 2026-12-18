@@ -43,7 +43,12 @@ import com.langly.langly_android.translate.state.WordPopupViewModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun TranslateFab(viewModel: WordPopupViewModel, bottomPadding: Dp) {
+fun TranslateFab(
+    viewModel: WordPopupViewModel,
+    bottomPadding: Dp,
+    buttonEndMargin: Dp,
+    buttonBottomMargin: Dp
+) {
     val state by viewModel.state.collectAsState()
     val isOpen by viewModel.isCardOpen.collectAsState()
     val context = LocalContext.current
@@ -116,7 +121,7 @@ fun TranslateFab(viewModel: WordPopupViewModel, bottomPadding: Dp) {
     }
 
     val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
-    val buttonColor = MaterialTheme.colorScheme.primaryContainer
+    val buttonColor = MaterialTheme.colorScheme.primary
     val cardColor = MaterialTheme.colorScheme.surface
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -130,9 +135,13 @@ fun TranslateFab(viewModel: WordPopupViewModel, bottomPadding: Dp) {
 
         val shellWidth = lerpDp(lerpDp(BUTTON_SIZE, cardWidth, toCard), fullWidth, toFull)
         val shellHeight = lerpDp(lerpDp(BUTTON_SIZE, CARD_HEIGHT, toCard), fullHeight, toFull)
-        val corner = lerpDp(lerpDp(16.dp, 24.dp, toCard), 0.dp, toFull)
-        val endMargin = lerpDp(SCREEN_MARGIN, 0.dp, toFull)
-        val bottomMargin = lerpDp(bottomBase, 0.dp, toFull)
+        val corner = lerpDp(lerpDp(BUTTON_SIZE / 2, 24.dp, toCard), 0.dp, toFull)
+        val endMargin = lerpDp(lerpDp(buttonEndMargin, SCREEN_MARGIN, toCard), 0.dp, toFull)
+        val buttonBase = maxOf(
+            buttonBottomMargin,
+            if (imeBottom > 0.dp) imeBottom + SCREEN_MARGIN else 0.dp
+        )
+        val bottomMargin = lerpDp(lerpDp(buttonBase, bottomBase, toCard), 0.dp, toFull)
 
         val travelPx = with(density) { (fullHeight - bottomBase - CARD_HEIGHT).toPx() }.coerceAtLeast(1f)
         val expandThreshold = with(density) { 50.dp.toPx() } / travelPx

@@ -17,7 +17,7 @@ internal val BUTTON_SIZE = 56.dp
 
 @Composable
 internal fun FabButtonContent(onClick: () -> Unit) {
-    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    val contentColor = MaterialTheme.colorScheme.onPrimary
     Column(
         modifier = Modifier
             .size(BUTTON_SIZE)
@@ -34,6 +34,7 @@ internal fun FabButtonContent(onClick: () -> Unit) {
         Text(
             text = "Dịch",
             fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
             color = contentColor
         )
     }

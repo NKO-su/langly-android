@@ -1,5 +1,7 @@
 package com.langly.langly_android.vocab.ui.list
 
+import com.langly.langly_android.core.layout.LocalBottomBarInset
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +87,8 @@ fun SavedWordsScreen(
                 else -> {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = LocalBottomBarInset.current)
                     ) {
                         items(list, key = { it.id }) { item ->
                             SavedWordListItem(

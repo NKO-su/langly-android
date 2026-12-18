@@ -1,5 +1,6 @@
 package com.langly.langly_android.article.ui.detail
 
+import com.langly.langly_android.core.layout.LocalBottomBarInset
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,7 @@ internal fun ArticleDetailContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + LocalBottomBarInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(article.title, style = MaterialTheme.typography.headlineSmall)

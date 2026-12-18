@@ -1,5 +1,8 @@
 package com.langly.langly_android.app
 
+import com.langly.langly_android.core.layout.LocalBottomBarInset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,34 +26,39 @@ internal fun MainContent(
     wordsBackStack: MutableList<NavKey>,
     reviewBackStack: MutableList<NavKey>,
     popupViewModel: WordPopupViewModel,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    bottomInset: Dp
 ) {
     val articleViewModel: ArticleViewModel = viewModel()
     val saveableStateHolder = rememberSaveableStateHolder()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        when (selectedTab) {
-            MainTab.READ -> saveableStateHolder.SaveableStateProvider("tab_read") {
-                ReaderTab(
-                    backStack = readBackStack,
-                    articleViewModel = articleViewModel,
-                    popupViewModel = popupViewModel,
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
+    CompositionLocalProvider(LocalBottomBarInset provides bottomInset) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (selectedTab) {
+                MainTab.READ -> saveableStateHolder.SaveableStateProvider("tab_read") {
+                    ReaderTab(
+                        backStack = readBackStack,
+                        articleViewModel = articleViewModel,
+                        popupViewModel = popupViewModel,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
 
-            MainTab.WORDS -> saveableStateHolder.SaveableStateProvider("tab_words") {
-                WordsTab(
-                    backStack = wordsBackStack,
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
+                MainTab.WORDS -> saveableStateHolder.SaveableStateProvider("tab_words") {
+                    WordsTab(
+                        backStack = wordsBackStack,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
 
-            MainTab.REVIEW -> saveableStateHolder.SaveableStateProvider("tab_review") {
-                ReviewTab(
-                    backStack = reviewBackStack,
-                    modifier = Modifier.padding(innerPadding)
-                )
+                MainTab.REVIEW -> saveableStateHolder.SaveableStateProvider("tab_review") {
+                    ReviewTab(
+                        backStack = reviewBackStack,
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .padding(bottom = bottomInset)
+                    )
+                }
             }
         }
     }

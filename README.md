@@ -3,6 +3,11 @@
 ## Overview
 Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nội dung đọc thực tế, hiện sử dụng bài báo từ The Guardian. Ứng dụng kết nối với Ourilang Backend để xác thực người dùng và tải nội dung bài báo.
 
+## Requirements
+
+-   `minSdk` 26, `targetSdk` 37, phiên bản ứng dụng 1.0
+-   Backend Ourilang đang chạy và truy cập được từ thiết bị (xem mục Backend Connection)
+
 ## Features
 
 -   Đăng ký tài khoản bằng email và mật khẩu
@@ -12,8 +17,9 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Gửi lại email xác nhận đăng ký (`AuthApi` đã khai báo endpoint; giao diện hiện chưa có nút gọi)
 -   Lưu Access Token và Refresh Token trên thiết bị
 -   Tự động làm mới Access Token khi request gặp lỗi xác thực và thử lại request
--   Đăng xuất
--   Lấy danh sách bài báo theo từng trang
+-   Đăng xuất từ màn Cài đặt (mở từ thanh trên; hiện màn này chỉ có nút Đăng xuất)
+-   Tách dữ liệu cục bộ theo tài khoản: mỗi tài khoản dùng một file Room riêng, đổi tài khoản không thấy dữ liệu của nhau; file `user_vocab.db` của bản cũ được giao cho tài khoản đầu tiên mở app sau khi cập nhật
+-   Lấy danh sách bài báo theo từng trang, nhóm theo tháng và hiển thị thứ trong tuần của ngày đăng
 -   Xem chi tiết bài báo
 -   Hiển thị thông báo khi không tải được bài báo hoặc bài báo không còn tồn tại
 -   Hiển thị nhận diện "Powered by The Guardian"
@@ -31,7 +37,7 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Đánh dấu những từ đã lưu khi chúng xuất hiện trong nội dung bài báo
 -   Tự cài lại từ điển từ assets khi phiên bản từ điển (`DICT_VERSION`) tăng
 -   Tạo nhóm ôn tập trong tab Ôn tập; tên nhóm không được rỗng và không được trùng (bỏ dấu cách hai đầu, không phân biệt hoa thường)
--   Hiển thị danh sách nhóm ôn tập, nhóm mới tạo nằm trên cùng, có trạng thái đang tải và trạng thái chưa có nhóm
+-   Hiển thị danh sách nhóm ôn tập, nhóm mới tạo nằm trên cùng, có trạng thái đang tải và trạng thái chưa có nhóm, kèm tổng số từ và số từ đến hạn của từng nhóm
 -   Thêm từ đã lưu vào nhóm ôn tập (mỗi từ chỉ thuộc một nhóm); gỡ từ khỏi nhóm và xóa nhóm, có hộp thoại xác nhận
 -   Phiên ôn tập: xem nghĩa, gõ lại từ, xem đáp án rồi tự chấm một trong 4 mức
 -   Lên lịch ôn theo thuật toán SM-2 và ghi lại lịch sử chấm điểm
@@ -62,15 +68,17 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 
 Ứng dụng được tổ chức theo tính năng (package-by-feature), mỗi tính năng chia tiếp theo loại file:
 
-- `app/`: vỏ ứng dụng, chọn màn hình theo trạng thái đăng nhập và điều hướng giữa các màn hình xác thực
+- `app/`: vỏ ứng dụng; `LanglyApp` chọn màn hình theo trạng thái đăng nhập, `SignedInApp` là khung ba tab sau khi đăng nhập
     - `app/navigation/`: ba tab Đọc, Từ đã lưu, Ôn tập (mỗi tab giữ back stack riêng) và khai báo route
     - `app/bars/`: thanh trên và thanh điều hướng dưới
+    - `app/session/`: `AccountSession` (mở database đúng tài khoản rồi mới dựng nội dung) và `SessionViewModelStores` (mỗi tài khoản một kho ViewModel)
+    - `app/settings/`: `SettingsScreen` (nút Đăng xuất)
 - `auth/`: xác thực
-    - `auth/data/`: `AuthApi`, `AuthRepository`, `TokenManager`, `AuthSession`; request/response trong `dto/`
+    - `auth/data/`: `AuthApi`, `AuthRepository`, `TokenManager`, `AuthSession`, `JwtPayload` (đọc email từ token); request/response trong `dto/`
     - `auth/ui/`: `AuthState`, màn hình đăng nhập (`login/`) và đăng ký (`register/`)
 - `article/`: bài báo
     - `article/data/`: `ArticleApi`, `ArticleRepository` và các model bài báo
-    - `article/ui/list/`, `article/ui/detail/`: danh sách và chi tiết bài báo
+    - `article/ui/list/`, `article/ui/detail/`: danh sách (nhóm theo tháng, `ArticleListDates` đổi ngày sang múi giờ máy) và chi tiết bài báo
     - `article/ui/reader/`: hiển thị nội dung HTML, chọn từ, gạch chân từ đã lưu
 - `translate/`: tra cứu và dịch
     - `translate/state/`: `WordPopupViewModel`, `WordPopupState`, `PhraseState`
@@ -88,7 +96,8 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
     - `review/domain/`: `Sm2Scheduler`, `ReviewQueue` (logic thuần, không phụ thuộc Android)
     - `review/ui/`: `groups/`, `detail/`, `pick/`, `session/`
 - `core/`: phần dùng chung
-    - `core/database/`: `AppDatabase` (Room, version 5) và `AuthTokenProvider.kt` (khai báo package `auth.data`)
+    - `core/database/`: `AppDatabase` (Room, version 5), `AccountDatabaseFiles` (đặt tên file database theo tài khoản) và `AuthTokenProvider.kt` (khai báo package `auth.data`)
+    - `core/layout/`: `LocalBottomBarInset` (khoảng đệm cho thanh điều hướng dưới)
     - `core/network/`: địa chỉ backend, Retrofit/OkHttp, gắn token và làm mới token
     - `core/theme/`: màu, kiểu chữ, theme
 
@@ -110,7 +119,7 @@ thiết bị:
 1.  Người dùng chạm hoặc chọn một đoạn văn bản trong bài báo, hoặc nhập từ/cụm từ vào ô tra cứu.
 2.  Từ đơn được tra trong cơ sở dữ liệu từ điển SQLite; chức năng tra cứu có thể thử các dạng từ liên quan khi không tìm thấy kết quả chính xác.
 3.  Cụm từ được dịch bằng Google ML Kit Translation sau khi mô hình ngôn ngữ cần thiết được tải về.
-4.  Từ được lưu sẽ được ghi vào cơ sở dữ liệu Room (`user_vocab.db`).
+4.  Từ được lưu sẽ được ghi vào cơ sở dữ liệu Room của tài khoản đang đăng nhập (`vocab_<hash>.db`).
 5.  Màn hình Từ đã lưu đọc dữ liệu từ Room để tìm kiếm, xem, chỉnh sửa
     ghi chú hoặc xóa từ.
 
@@ -138,14 +147,20 @@ com.langly.langly_android
 │   ├── LanglyApp.kt
 │   ├── LoadingScreen.kt
 │   ├── MainContent.kt
-│   └── navigation/
-│       ├── MainTab.kt
-│       ├── ReaderRoutes.kt
-│       ├── ReaderTab.kt
-│       ├── ReviewRoutes.kt
-│       ├── ReviewTab.kt
-│       ├── WordRoutes.kt
-│       └── WordsTab.kt
+│   ├── navigation/
+│   │   ├── MainTab.kt
+│   │   ├── ReaderRoutes.kt
+│   │   ├── ReaderTab.kt
+│   │   ├── ReviewRoutes.kt
+│   │   ├── ReviewTab.kt
+│   │   ├── WordRoutes.kt
+│   │   └── WordsTab.kt
+│   ├── session/
+│   │   ├── AccountSession.kt
+│   │   └── SessionViewModelStores.kt
+│   ├── settings/
+│   │   └── SettingsScreen.kt
+│   └── SignedInApp.kt
 ├── article/
 │   ├── data/
 │   │   ├── ArticleApi.kt
@@ -162,6 +177,8 @@ com.langly.langly_android
 │       │   ├── ArticleMessage.kt
 │       │   └── PoweredByGuardian.kt
 │       ├── list/
+│       │   ├── ArticleListDates.kt
+│       │   ├── ArticleListItem.kt
 │       │   ├── ArticleListScreen.kt
 │       │   ├── ArticleUiState.kt
 │       │   └── ArticleViewModel.kt
@@ -179,6 +196,7 @@ com.langly.langly_android
 │   │   │   ├── LoginRequest.kt
 │   │   │   ├── RefreshRequest.kt
 │   │   │   └── RegisterRequest.kt
+│   │   ├── JwtPayload.kt
 │   │   └── TokenManager.kt
 │   └── ui/
 │       ├── AuthState.kt
@@ -192,8 +210,11 @@ com.langly.langly_android
 │           └── RegisterViewModel.kt
 ├── core/
 │   ├── database/
+│   │   ├── AccountDatabaseFiles.kt
 │   │   ├── AppDatabase.kt
 │   │   └── AuthTokenProvider.kt
+│   ├── layout/
+│   │   └── LocalBottomBarInset.kt
 │   ├── network/
 │   │   ├── ApiConfig.kt
 │   │   ├── AuthInterceptor.kt
@@ -217,6 +238,7 @@ com.langly.langly_android
 ├── review/
 │   ├── data/
 │   │   ├── ReviewGroup.kt
+│   │   ├── ReviewGroupCount.kt
 │   │   ├── ReviewGroupDao.kt
 │   │   ├── ReviewGroupRepository.kt
 │   │   ├── ReviewLog.kt
@@ -279,6 +301,15 @@ com.langly.langly_android
             └── SavedWordsViewModel.kt
 ```
 
+## Account Session
+
+-   Mỗi tài khoản có `accountKey` là email (chữ thường) lấy từ trường `sub` của Refresh Token, do `JwtPayload` giải mã và `TokenManager.authState` phát ra dưới dạng `AuthState.LoggedIn(accountKey)`.
+-   `LanglyApp` gọi `SessionViewModelStores.clearExcept(accountKey)` để chỉ giữ kho ViewModel của tài khoản hiện tại.
+-   `AccountSession` gọi `AppDatabase.openFor(accountKey)` và chỉ dựng `SignedInApp` khi database đã mở xong; trong lúc chờ hiển thị `LoadingScreen`.
+-   Tên file database do `AccountDatabaseFiles.nameFor` tạo: `vocab_` cộng 16 ký tự đầu của SHA-256 của email. Hai tài khoản trên cùng máy dùng hai file khác nhau.
+-   `AccountDatabaseFiles.claimLegacy` đổi tên file `user_vocab.db` của bản cũ thành file của tài khoản đầu tiên mở database.
+-   Khi đăng xuất, `LanglyApp` hủy kho ViewModel và đóng database; file database vẫn còn trên máy, đăng nhập lại cùng tài khoản sẽ thấy lại dữ liệu.
+
 ## Authentication
 
 ### Đăng ký
@@ -292,7 +323,7 @@ com.langly.langly_android
 
 - Người dùng gửi email và mật khẩu đến backend.
 - Khi đăng nhập thành công, `AuthRepository` lưu Access Token và Refresh Token qua `TokenManager` (DataStore).
-- Trạng thái xác thực (`AuthState`: `Loading`, `LoggedIn`, `LoggedOut`) lấy từ `TokenManager.authState` và được `LanglyApp` dùng để chọn giữa màn hình đăng nhập và nội dung ứng dụng.
+- Trạng thái xác thực (`AuthState`: `Loading`, `LoggedIn(accountKey)`, `LoggedOut`) lấy từ `TokenManager.authState` và được `LanglyApp` dùng để chọn giữa màn hình đăng nhập và nội dung ứng dụng.
 
 
 ### Đăng nhập Google
@@ -309,7 +340,7 @@ com.langly.langly_android
 - Nếu server từ chối Refresh Token bằng mã lỗi 4xx, ứng dụng xóa token đã lưu và quay về màn hình đăng nhập.
 
 ### Đăng xuất
-`AuthSession.logout()` chuyển cho `AuthRepository`, nơi gửi Refresh Token đến endpoint đăng xuất của backend rồi xóa token cục bộ để cập nhật trạng thái đăng nhập. Khi đăng xuất, `LanglyApp` đưa cả ba back stack (Đọc, Từ đã lưu, Ôn tập) về màn hình đầu.
+`AuthSession.logout()` chuyển cho `AuthRepository`, nơi gửi Refresh Token đến endpoint đăng xuất của backend rồi xóa token cục bộ để cập nhật trạng thái đăng nhập. Nút đăng xuất nằm ở `SettingsScreen`. Khi trạng thái chuyển sang `LoggedOut`, `LanglyApp` hủy các ViewModel của phiên và đóng database của tài khoản, nên khi đăng nhập lại ba tab Đọc, Từ đã lưu, Ôn tập bắt đầu từ màn hình đầu.
 
 ## Article System
 
@@ -317,6 +348,7 @@ com.langly.langly_android
 - `ArticleApi` gọi `GET /api/articles`.
 - Danh sách được tải theo trang bằng `cursor` và `size`.
 - `ArticleViewModel` quản lý trạng thái tải, lỗi, làm mới và tải thêm dữ liệu.
+- `ArticleListScreen` nhóm bài theo tháng; `ArticleListItem` vẽ một dòng bài; `ArticleListDates` đổi ngày đăng sang múi giờ của máy và tạo nhãn thứ, tháng.
 
 ### Chi tiết bài báo
 - `ArticleApi` gọi `GET /api/articles/{id}`.
@@ -353,7 +385,7 @@ com.langly.langly_android
 
 ## Vocabulary Management
 
--   `AppDatabase` (`core/database/`) tạo cơ sở dữ liệu Room cục bộ tên `user_vocab.db`, hiện ở version 5 và chứa bốn bảng: `vocab_words`, `review_groups`, `review_words` và `review_logs`.
+-   `AppDatabase` (`core/database/`) mở cơ sở dữ liệu Room cục bộ của tài khoản đang đăng nhập (tên file `vocab_<hash>.db`, xem mục Account Session), hiện ở version 5 và chứa bốn bảng: `vocab_words`, `review_groups`, `review_words` và `review_logs`.
 -   Bốn migration (`MIGRATION_1_2` đến `MIGRATION_4_5`) giữ nguyên dữ liệu `vocab_words`. Riêng `MIGRATION_3_4` tạo lại bảng `review_words`, nên các từ ôn tạo ở version 3 bị xóa.
 -   `VocabWord` (`vocab/data/`) biểu diễn một mục từ đã lưu, gồm từ, nghĩa, ghi chú và
     thời điểm lưu.
@@ -382,6 +414,7 @@ com.langly.langly_android
 -   `ReviewWord` (bảng `review_words`): liên kết một từ đã lưu (`sourceWordId`, `unique`) với một nhóm, kèm `easeFactor`, `intervalDays`, `repetitions`, `dueAt`. Xóa nhóm hoặc xóa từ đã lưu thì dòng này bị xóa theo (`ON DELETE CASCADE`).
 -   `ReviewLog` (bảng `review_logs`): mỗi lần chấm một dòng.
 -   `ReviewWordItem`: dữ liệu ghép từ `review_words` và `vocab_words` để hiển thị.
+-   `ReviewGroupCount`: tổng số từ và số từ đến hạn của một nhóm, dùng cho danh sách nhóm.
 
 ### Thêm từ vào nhóm
 
@@ -413,6 +446,8 @@ com.langly.langly_android
 .\gradlew connectedDebugAndroidTest
 ```
 
+Chưa có test cho `Sm2Scheduler`, `ReviewQueue` và `WordForms`; đây là các hàm thuần Kotlin nên có thể viết unit test trong `app/src/test/`.
+
 ## Backend Connection
 
 Cấu hình địa chỉ backend hiện tại nằm trong `core/network/ApiConfig.kt`:
@@ -424,7 +459,7 @@ const val GOOGLE_LOGIN_URL = "http://localhost:8080/oauth2/authorization/google"
 
 `BASE_URL` được `RetrofitInstance` dùng cho mọi API; `GOOGLE_LOGIN_URL` được `LoginScreen` mở trong Custom Tab để đăng nhập Google.
 
-`10.0.2.2` là địa chỉ đặc biệt thường dùng để Android Emulator truy cập máy chủ chạy trên máy tính host. Khi chạy trên điện thoại thật hoặc môi trường triển khai khác, cần đổi sang địa chỉ backend mà thiết bị có thể truy cập được (cả hai hằng số). Cấu hình cho phép HTTP không mã hóa tới `10.0.2.2` nằm trong `res/xml/network_security_config.xml`.
+`10.0.2.2` là địa chỉ đặc biệt thường dùng để Android Emulator truy cập máy chủ chạy trên máy tính host. Khi chạy trên điện thoại thật hoặc môi trường triển khai khác, cần đổi sang địa chỉ backend mà thiết bị có thể truy cập được (cả hai hằng số). Cấu hình cho phép HTTP không mã hóa tới `10.0.2.2` nằm trong `res/xml/network_security_config.xml`. Trên Android Emulator, `localhost` trong `GOOGLE_LOGIN_URL` trỏ về chính emulator chứ không phải máy host, nên đăng nhập Google có thể cần địa chỉ khác mà trình duyệt trên emulator truy cập được tới backend.
 
 Các endpoint ứng dụng đang khai báo:
 - `POST /api/auth/login`

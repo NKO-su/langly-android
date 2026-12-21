@@ -1,5 +1,6 @@
 package com.langly.langly_android.app
 
+import com.langly.langly_android.home.ui.HomeScreen
 import com.langly.langly_android.core.layout.LocalBottomBarInset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,7 +36,11 @@ internal fun MainContent(
     CompositionLocalProvider(LocalBottomBarInset provides bottomInset) {
         Box(modifier = Modifier.fillMaxSize()) {
             when (selectedTab) {
-                MainTab.HOME, MainTab.READ -> saveableStateHolder.SaveableStateProvider("tab_read") {
+                MainTab.HOME -> saveableStateHolder.SaveableStateProvider("tab_home") {
+                    HomeScreen(modifier = Modifier.padding(innerPadding))
+                }
+
+                MainTab.READ -> saveableStateHolder.SaveableStateProvider("tab_read") {
                     ReaderTab(
                         backStack = readBackStack,
                         articleViewModel = articleViewModel,

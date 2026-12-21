@@ -103,7 +103,7 @@ internal fun SignedInApp(onLogout: suspend () -> Unit) {
                 .fillMaxSize()
                 .nestedScroll(barScroll),
             topBar = {
-                val articleOpen = (selectedTab == MainTab.HOME || selectedTab == MainTab.READ) &&
+                val articleOpen = selectedTab == MainTab.READ &&
                         readBackStack.lastOrNull() is ArticleDetailRoute
                 MainTopBar(
                     onOpenSettings = { showSettings = true },

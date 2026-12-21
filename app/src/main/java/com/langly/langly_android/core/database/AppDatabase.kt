@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 @Database(
     entities = [VocabWord::class, ReviewGroup::class, ReviewWord::class, ReviewLog::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -117,6 +117,26 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `review_logs_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `reviewWordId` INTEGER NOT NULL, `reviewedAt` INTEGER NOT NULL, `level` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "INSERT INTO `review_logs_new` (`id`, `reviewWordId`, `reviewedAt`, `level`) SELECT `id`, `reviewWordId`, `reviewedAt`, `level` FROM `review_logs`"
+                )
+                db.execSQL(
+                    "DROP TABLE `review_logs`"
+                )
+                db.execSQL(
+                    "ALTER TABLE `review_logs_new` RENAME TO `review_logs`"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_review_logs_reviewWordId` ON `review_logs` (`reviewWordId`)"
+                )
+            }
+        }
+
         fun isOpenFor(accountKey: String): Boolean = synchronized(lock) {
             INSTANCE != null && currentKey == accountKey
         }
@@ -130,7 +150,7 @@ abstract class AppDatabase : RoomDatabase() {
                     INSTANCE?.close()
                     AccountDatabaseFiles.claimLegacy(appContext, dbName)
                     INSTANCE = Room.databaseBuilder(appContext, AppDatabase::class.java, dbName)
-                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                         .build()
                     currentKey = accountKey
                 }

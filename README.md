@@ -74,7 +74,7 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
     - `app/session/`: `AccountSession` (mở database đúng tài khoản rồi mới dựng nội dung) và `SessionViewModelStores` (mỗi tài khoản một kho ViewModel)
     - `app/settings/`: `SettingsScreen` (nút Đăng xuất)
 - `auth/`: xác thực
-    - `auth/data/`: `AuthApi`, `AuthRepository`, `TokenManager`, `AuthSession`, `JwtPayload` (đọc email từ token); request/response trong `dto/`
+    - `auth/data/`: `AuthApi`, `AuthRepository`, `TokenManager`, `AuthSession`, `AuthTokenProvider`, `JwtPayload` (đọc email từ token); request/response trong `dto/`
     - `auth/ui/`: `AuthState`, màn hình đăng nhập (`login/`) và đăng ký (`register/`)
 - `article/`: bài báo
     - `article/data/`: `ArticleApi`, `ArticleRepository` và các model bài báo
@@ -96,14 +96,14 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
     - `review/domain/`: `Sm2Scheduler`, `ReviewQueue` (logic thuần, không phụ thuộc Android)
     - `review/ui/`: `groups/`, `detail/`, `pick/`, `session/`
 - `core/`: phần dùng chung
-    - `core/database/`: `AppDatabase` (Room, version 5), `AccountDatabaseFiles` (đặt tên file database theo tài khoản) và `AuthTokenProvider.kt` (khai báo package `auth.data`)
+    - `core/database/`: `AppDatabase` (Room, version 5) và `AccountDatabaseFiles` (đặt tên file database theo tài khoản)
     - `core/layout/`: `LocalBottomBarInset` (khoảng đệm cho thanh điều hướng dưới)
     - `core/network/`: địa chỉ backend, Retrofit/OkHttp, gắn token và làm mới token
     - `core/theme/`: màu, kiểu chữ, theme
 
 ViewModel không gọi trực tiếp API hay DAO mà đi qua Repository: `AuthRepository`, `ArticleRepository`, `DictionaryRepository`, `VocabRepository`, `ReviewGroupRepository`, `ReviewWordRepository`.
 
-`core/network` không import feature nào. Nó khai báo interface `TokenProvider`; `AuthTokenProvider` (package `auth.data`, file nằm ở `core/database/`) hiện thực interface này và được `LanglyApplication` truyền vào `RetrofitInstance`. Mỗi feature tự tạo API của mình từ `RetrofitInstance.retrofit`.
+`core/network` không import feature nào. Nó khai báo interface `TokenProvider`; `AuthTokenProvider` (`auth/data/`) hiện thực interface này và được `LanglyApplication` truyền vào `RetrofitInstance`. Mỗi feature tự tạo API của mình từ `RetrofitInstance.retrofit`.
 
 Luồng dữ liệu cơ bản:
 
@@ -191,6 +191,7 @@ com.langly.langly_android
 │   │   ├── AuthApi.kt
 │   │   ├── AuthRepository.kt
 │   │   ├── AuthSession.kt
+│   │   ├── AuthTokenProvider.kt
 │   │   ├── dto/
 │   │   │   ├── AuthResponse.kt
 │   │   │   ├── LoginRequest.kt
@@ -211,8 +212,7 @@ com.langly.langly_android
 ├── core/
 │   ├── database/
 │   │   ├── AccountDatabaseFiles.kt
-│   │   ├── AppDatabase.kt
-│   │   └── AuthTokenProvider.kt
+│   │   └── AppDatabase.kt
 │   ├── layout/
 │   │   └── LocalBottomBarInset.kt
 │   ├── network/

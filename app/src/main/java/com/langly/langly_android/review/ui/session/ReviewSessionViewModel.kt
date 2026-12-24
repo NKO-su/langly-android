@@ -74,8 +74,8 @@ class ReviewSessionViewModel(
 
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            repository.logGrade(revealed.item.id, level, now)
             val left = activeQueue.rate(level)
+            repository.logGrade(revealed.item.id, level, now, completed = left != null)
             if (left != null) reschedule(left, now)
             showNext()
             grading = false

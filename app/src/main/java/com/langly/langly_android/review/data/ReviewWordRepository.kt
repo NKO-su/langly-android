@@ -34,8 +34,15 @@ class ReviewWordRepository(private val dao: ReviewWordDao) {
 
     suspend fun update(word: ReviewWord) = dao.update(word)
 
-    suspend fun logGrade(reviewWordId: Long, level: Int, now: Long) =
-        dao.insertLog(ReviewLog(reviewWordId = reviewWordId, reviewedAt = now, level = level))
+    suspend fun logGrade(reviewWordId: Long, level: Int, now: Long, completed: Boolean) =
+        dao.insertLog(
+            ReviewLog(
+                reviewWordId = reviewWordId,
+                reviewedAt = now,
+                level = level,
+                completed = completed
+            )
+        )
 
     suspend fun remove(id: Long) = dao.deleteById(id)
 }

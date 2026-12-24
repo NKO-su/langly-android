@@ -37,7 +37,11 @@ internal fun MainContent(
         Box(modifier = Modifier.fillMaxSize()) {
             when (selectedTab) {
                 MainTab.HOME -> saveableStateHolder.SaveableStateProvider("tab_home") {
-                    HomeScreen(modifier = Modifier.padding(innerPadding))
+                    HomeScreen(
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .padding(bottom = bottomInset)
+                    )
                 }
 
                 MainTab.READ -> saveableStateHolder.SaveableStateProvider("tab_read") {

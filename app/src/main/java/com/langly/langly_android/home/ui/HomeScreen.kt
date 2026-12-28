@@ -72,6 +72,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     }
                 }
             }
+
+            Spacer(Modifier.height(12.dp))
+            selected?.let { day ->
+                Text(
+                    "${day.date.format(DateFormat)}: ${day.count} từ đã ôn xong",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

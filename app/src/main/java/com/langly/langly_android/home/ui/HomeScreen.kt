@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.langly.langly_android.home.domain.HeatmapDay
 import java.time.format.DateTimeFormatter
@@ -43,6 +44,11 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val data by viewModel.heatmap.collectAsState()
     var selected by remember { mutableStateOf<HeatmapDay?>(null) }
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshToday()
+        onPauseOrDispose { }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -56,7 +62,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             Text("Đang tải...")
         } else {
             Text(
-                "${current.total} từ đã ôn xong trong ${current.activeDays} ngày ",
+                "${current.total} lượt từ ôn xong trong ${current.activeDays} ngày ",
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(Modifier.height(12.dp))

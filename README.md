@@ -14,7 +14,7 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Kiểm tra định dạng email và độ dài mật khẩu ở phía ứng dụng
 -   Đăng nhập bằng email và mật khẩu
 -   Đăng nhập Google thông qua AndroidX Browser Custom Tabs và deep link `ourilang://auth`
--   Gửi lại email xác nhận đăng ký (`AuthApi` đã khai báo endpoint; giao diện hiện chưa có nút gọi)
+-   Gửi lại email xác nhận đăng ký bằng nút trên màn "Kiểm tra email"
 -   Lưu Access Token và Refresh Token trên thiết bị
 -   Tự động làm mới Access Token khi request gặp lỗi xác thực và thử lại request
 -   Đăng xuất từ màn Cài đặt (mở từ thanh trên; hiện màn này chỉ có nút Đăng xuất)
@@ -23,7 +23,8 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Xem chi tiết bài báo
 -   Hiển thị thông báo khi không tải được bài báo hoặc bài báo không còn tồn tại
 -   Hiển thị nhận diện "Powered by The Guardian"
--   Chuyển đổi giữa ba khu vực Đọc, Từ đã lưu và Ôn tập trên thanh điều hướng dưới; mỗi khu vực có back stack riêng (Navigation 3)
+-   Chuyển đổi giữa bốn khu vực Trang chủ, Đọc, Từ đã lưu và Ôn tập trên thanh điều hướng dưới; ba khu vực Đọc, Từ đã lưu, Ôn tập có back stack riêng (Navigation 3)
+-   Trang chủ hiển thị thống kê ôn tập 53 tuần dạng lưới; bấm vào một ô để xem ngày và số từ đã ôn xong
 -   Chạm vào từ hoặc nhấn giữ và kéo để chọn một từ/cụm từ trong nội dung bài báo
 -   Tra cứu từ tiếng Anh bằng dữ liệu từ điển SQLite được đóng gói trong ứng dụng
 -   Hỗ trợ tra cứu một số dạng biến đổi của từ và tìm từ gốc
@@ -41,7 +42,7 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 -   Thêm từ đã lưu vào nhóm ôn tập (mỗi từ chỉ thuộc một nhóm); gỡ từ khỏi nhóm và xóa nhóm, có hộp thoại xác nhận
 -   Phiên ôn tập: xem nghĩa, gõ lại từ, xem đáp án rồi tự chấm một trong 4 mức
 -   Lên lịch ôn theo thuật toán SM-2 và ghi lại lịch sử chấm điểm
--   Nâng cấp cơ sở dữ liệu Room từ version 1 lên 5 bằng migration, giữ nguyên từ đã lưu
+-   Nâng cấp cơ sở dữ liệu Room từ version 1 lên 7 bằng migration, giữ nguyên từ đã lưu
 
 ## Tech Stack
 
@@ -68,8 +69,8 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
 
 Ứng dụng được tổ chức theo tính năng (package-by-feature), mỗi tính năng chia tiếp theo loại file:
 
-- `app/`: vỏ ứng dụng; `LanglyApp` chọn màn hình theo trạng thái đăng nhập, `SignedInApp` là khung ba tab sau khi đăng nhập
-    - `app/navigation/`: ba tab Đọc, Từ đã lưu, Ôn tập (mỗi tab giữ back stack riêng) và khai báo route
+- `app/`: vỏ ứng dụng; `LanglyApp` chọn màn hình theo trạng thái đăng nhập, `SignedInApp` là khung bốn tab sau khi đăng nhập
+    - `app/navigation/`: khai báo bốn tab; ba tab Đọc, Từ đã lưu, Ôn tập giữ back stack riêng và khai báo route
     - `app/bars/`: thanh trên và thanh điều hướng dưới
     - `app/session/`: `AccountSession` (mở database đúng tài khoản rồi mới dựng nội dung) và `SessionViewModelStores` (mỗi tài khoản một kho ViewModel)
     - `app/settings/`: `SettingsScreen` (nút Đăng xuất)
@@ -95,8 +96,11 @@ Ourilang là ứng dụng Android hỗ trợ học ngoại ngữ thông qua nộ
     - `review/data/`: các entity, DAO, `ReviewGroupRepository`, `ReviewWordRepository`
     - `review/domain/`: `Sm2Scheduler`, `ReviewQueue` (logic thuần, không phụ thuộc Android)
     - `review/ui/`: `groups/`, `detail/`, `pick/`, `session/`
+- `home/`: trang chủ
+    - `home/domain/`: `ReviewHeatmap` (gom lịch sử ôn theo ngày, logic thuần)
+    - `home/ui/`: `HomeScreen`, `HomeViewModel`
 - `core/`: phần dùng chung
-    - `core/database/`: `AppDatabase` (Room, version 5) và `AccountDatabaseFiles` (đặt tên file database theo tài khoản)
+    - `core/database/`: `AppDatabase` (Room, version 7) và `AccountDatabaseFiles` (đặt tên file database theo tài khoản)
     - `core/layout/`: `LocalBottomBarInset` (khoảng đệm cho thanh điều hướng dưới)
     - `core/network/`: địa chỉ backend, Retrofit/OkHttp, gắn token và làm mới token
     - `core/theme/`: màu, kiểu chữ, theme
@@ -235,6 +239,12 @@ com.langly.langly_android
 │       ├── DictionaryRepository.kt
 │       ├── FormAwareLookup.kt
 │       └── WordForms.kt
+├── home/
+│   ├── domain/
+│   │   └── ReviewHeatmap.kt
+│   └── ui/
+│       ├── HomeScreen.kt
+│       └── HomeViewModel.kt
 ├── review/
 │   ├── data/
 │   │   ├── ReviewGroup.kt
@@ -242,6 +252,7 @@ com.langly.langly_android
 │   │   ├── ReviewGroupDao.kt
 │   │   ├── ReviewGroupRepository.kt
 │   │   ├── ReviewLog.kt
+│   │   ├── ReviewLogDao.kt
 │   │   ├── ReviewWord.kt
 │   │   ├── ReviewWordDao.kt
 │   │   ├── ReviewWordItem.kt
@@ -318,6 +329,7 @@ com.langly.langly_android
 - Ứng dụng kiểm tra định dạng email và yêu cầu mật khẩu tối thiểu 8 ký tự.
 - `RegisterViewModel` gửi request đăng ký đến backend qua `AuthRepository`.
 - Người dùng cần xác nhận đăng ký qua email theo quy trình của backend.
+- Nếu chưa nhận được email, nút "Gửi lại email" gọi `RegisterViewModel.resend`; backend giới hạn cách nhau 60 giây, tối đa 5 lần trong 30 phút.
 
 ### Đăng nhập
 
@@ -385,8 +397,8 @@ com.langly.langly_android
 
 ## Vocabulary Management
 
--   `AppDatabase` (`core/database/`) mở cơ sở dữ liệu Room cục bộ của tài khoản đang đăng nhập (tên file `vocab_<hash>.db`, xem mục Account Session), hiện ở version 5 và chứa bốn bảng: `vocab_words`, `review_groups`, `review_words` và `review_logs`.
--   Bốn migration (`MIGRATION_1_2` đến `MIGRATION_4_5`) giữ nguyên dữ liệu `vocab_words`. Riêng `MIGRATION_3_4` tạo lại bảng `review_words`, nên các từ ôn tạo ở version 3 bị xóa.
+-   `AppDatabase` (`core/database/`) mở cơ sở dữ liệu Room cục bộ của tài khoản đang đăng nhập (tên file `vocab_<hash>.db`, xem mục Account Session), hiện ở version 7 và chứa bốn bảng: `vocab_words`, `review_groups`, `review_words` và `review_logs`.
+-   Sáu migration (`MIGRATION_1_2` đến `MIGRATION_6_7`) giữ nguyên dữ liệu `vocab_words`. Riêng `MIGRATION_3_4` tạo lại bảng `review_words`, nên các từ ôn tạo ở version 3 bị xóa.
 -   `VocabWord` (`vocab/data/`) biểu diễn một mục từ đã lưu, gồm từ, nghĩa, ghi chú và
     thời điểm lưu.
 -   `VocabWordDao` cung cấp thao tác thêm, lấy danh sách, tìm kiếm, lấy
@@ -401,7 +413,7 @@ com.langly.langly_android
 
 ## Review (Ôn tập)
 
-Đã có: nhóm ôn tập, chọn từ đã lưu để thêm vào nhóm, gỡ từ, xóa nhóm, phiên ôn tập, lịch ôn SM-2 và lịch sử chấm. Chưa có: thống kê.
+Đã có: nhóm ôn tập, chọn từ đã lưu để thêm vào nhóm, gỡ từ, xóa nhóm, phiên ôn tập, lịch ôn SM-2, lịch sử chấm và thống kê trên Trang chủ.
 
 ### Điều hướng
 
@@ -412,7 +424,7 @@ com.langly.langly_android
 
 -   `ReviewGroup` (bảng `review_groups`): tên hiển thị, `nameKey` (tên hạ chữ thường, `unique`) và thời điểm tạo.
 -   `ReviewWord` (bảng `review_words`): liên kết một từ đã lưu (`sourceWordId`, `unique`) với một nhóm, kèm `easeFactor`, `intervalDays`, `repetitions`, `dueAt`. Xóa nhóm hoặc xóa từ đã lưu thì dòng này bị xóa theo (`ON DELETE CASCADE`).
--   `ReviewLog` (bảng `review_logs`): mỗi lần chấm một dòng.
+-   `ReviewLog` (bảng `review_logs`): mỗi lần chấm một dòng; `completed` đánh dấu lần chấm làm thẻ rời phiên. Lịch sử được giữ lại khi xóa từ hoặc nhóm.
 -   `ReviewWordItem`: dữ liệu ghép từ `review_words` và `vocab_words` để hiển thị.
 -   `ReviewGroupCount`: tổng số từ và số từ đến hạn của một nhóm, dùng cho danh sách nhóm.
 
@@ -438,6 +450,13 @@ com.langly.langly_android
 -   Tên không được rỗng và không được trùng; "Từ vựng", "từ vựng" và "Từ vựng " là cùng một tên.
 -   Database phán quyết bằng chỉ mục `unique`; việc chuẩn hóa tên do Kotlin làm vì so sánh không phân biệt hoa thường có sẵn của SQLite chỉ đúng với chữ Latin không dấu.
 
+## Thống kê ôn tập (Trang chủ)
+
+1.  `ReviewLogDao.observeCompleted` lấy các lần ôn xong trong 53 tuần gần nhất.
+2.  `ReviewHeatmap.build` đếm số từ khác nhau theo từng ngày và chia 5 mức màu (0 đến 4).
+3.  `HomeViewModel` phát kết quả qua `StateFlow`; ngày hiện tại được lấy lại mỗi khi màn hình hiện lại.
+4.  Tổng số hiển thị là số lượt từ: một từ ôn xong ở hai ngày được tính hai lượt.
+
 ## Testing
 
 `VocabWordDaoTest` (`app/src/androidTest/`) kiểm tra DAO từ vựng, cần emulator hoặc thiết bị thật:
@@ -446,7 +465,7 @@ com.langly.langly_android
 .\gradlew connectedDebugAndroidTest
 ```
 
-Chưa có test cho `Sm2Scheduler`, `ReviewQueue` và `WordForms`; đây là các hàm thuần Kotlin nên có thể viết unit test trong `app/src/test/`.
+Chưa có test cho `Sm2Scheduler`, `ReviewQueue`, `ReviewHeatmap` và `WordForms`; đây là các hàm thuần Kotlin nên có thể viết unit test trong `app/src/test/`.
 
 ## Backend Connection
 
@@ -460,6 +479,8 @@ const val GOOGLE_LOGIN_URL = "http://localhost:8080/oauth2/authorization/google"
 `BASE_URL` được `RetrofitInstance` dùng cho mọi API; `GOOGLE_LOGIN_URL` được `LoginScreen` mở trong Custom Tab để đăng nhập Google.
 
 `10.0.2.2` là địa chỉ đặc biệt thường dùng để Android Emulator truy cập máy chủ chạy trên máy tính host. Khi chạy trên điện thoại thật hoặc môi trường triển khai khác, cần đổi sang địa chỉ backend mà thiết bị có thể truy cập được (cả hai hằng số). Cấu hình cho phép HTTP không mã hóa tới `10.0.2.2` nằm trong `res/xml/network_security_config.xml`. Trên Android Emulator, `localhost` trong `GOOGLE_LOGIN_URL` trỏ về chính emulator chứ không phải máy host, nên đăng nhập Google có thể cần địa chỉ khác mà trình duyệt trên emulator truy cập được tới backend.
+
+Với điện thoại thật cắm USB, có thể đổi `BASE_URL` và miền trong `network_security_config.xml` thành `localhost`, rồi chạy `adb reverse tcp:8080 tcp:8080`.
 
 Các endpoint ứng dụng đang khai báo:
 - `POST /api/auth/login`

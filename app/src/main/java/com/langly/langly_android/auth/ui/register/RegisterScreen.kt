@@ -61,6 +61,18 @@ fun RegisterScreen(
             ) {
                 Text("Về đăng nhập")
             }
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = { viewModel.resend(email) },
+                enabled = !uiState.isResending,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (uiState.isResending) "Đang gửi..." else "Gửi lại email")
+            }
+            uiState.resendMessage?.let { message ->
+                Spacer(Modifier.height(8.dp))
+                Text(message)
+            }
         } else {
             Text("Tạo tài khoản", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(24.dp))

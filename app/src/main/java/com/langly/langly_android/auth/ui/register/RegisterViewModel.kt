@@ -48,6 +48,24 @@ class RegisterViewModel : ViewModel() {
         }
     }
 
+    fun resend(email: String) {
+        if (_uiState.value.isResending) return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isResending = true, resendMessage = null)
+            val message = try {
+                if (repository.resendVerification(email.trim())) {
+                    "Đã gửi lại email. Hãy kiểm tra hộp thư."
+                } else {
+                    "Chưa gửi lại được. Hãy đợi 1 phút rồi thử lại, hoặc đăng ký lại nếu đã quá 30 phút."
+                }
+            } catch (e: Exception) {
+                "Không kết nối được máy chủ. Hãy kiểm tra mạng và thử lại."
+            }
+            _uiState.value = _uiState.value.copy(isResending = false, resendMessage = message)
+        }
+    }
+
     fun reset() {
         _uiState.value = RegisterUiState()
     }

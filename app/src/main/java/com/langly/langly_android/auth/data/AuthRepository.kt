@@ -17,6 +17,9 @@ class AuthRepository(
     suspend fun register(email: String, password: String): Boolean =
         api.register(RegisterRequest(email, password)).isSuccessful
 
+    suspend fun resendVerification(email: String): Boolean =
+        api.resendVerification(email).isSuccessful
+
     suspend fun saveTokens(accessToken: String, refreshToken: String) {
         TokenManager.saveTokens(accessToken, refreshToken)
     }

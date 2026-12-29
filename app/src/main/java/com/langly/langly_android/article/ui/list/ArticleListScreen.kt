@@ -35,91 +35,98 @@ fun ArticleListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    Box(modifier = modifier.fillMaxSize()) {
-        when {
-            uiState.articles.isEmpty() && uiState.isLoading -> {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            }
+    Column(modifier = modifier.fillMaxSize()) {
+        CategoryChips(
+            selected = uiState.category,
+            onSelect = viewModel::selectCategory
+        )
 
-            uiState.articles.isEmpty() && uiState.errorMessage != null -> {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = uiState.errorMessage ?: "",
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center
-                    )
-                    Button(onClick = viewModel::refresh) { Text("Thử lại") }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                uiState.articles.isEmpty() && uiState.isLoading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
-            }
 
-            uiState.articles.isEmpty() -> {
-                Text(
-                    text = "Chưa có bài báo nào",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = LocalBottomBarInset.current + 16.dp)
-                ) {
-                    item {
+                uiState.articles.isEmpty() && uiState.errorMessage != null -> {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
                         Text(
-                            text = "Đọc hôm nay",
-                            style = MaterialTheme.typography.headlineSmall,
-                            modifier = Modifier.padding(start = 18.dp, top = 16.dp, end = 18.dp)
+                            text = uiState.errorMessage ?: "",
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
                         )
+                        Button(onClick = viewModel::refresh) { Text("Thử lại") }
                     }
+                }
 
-                    itemsIndexed(uiState.articles, key = { _, article -> article.id }) { index, article ->
-                        val date = remember(article.publishedAt) { parsePublished(article.publishedAt) }
-                        val previous = uiState.articles.getOrNull(index - 1)
-                        val previousDate = remember(previous?.publishedAt) {
-                            parsePublished(previous?.publishedAt)
-                        }
-                        val showMonth = date != null &&
-                                (previousDate == null || monthKey(date) != monthKey(previousDate))
+                uiState.articles.isEmpty() -> {
+                    Text(
+                        text = "Chưa có bài báo nào",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
 
-                        Column {
-                            if (showMonth) {
-                                date?.let {
-                                    Text(
-                                        text = monthLabel(it),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 18.dp, top = 20.dp)
-                                    )
-                                }
-                            }
-                            ArticleListItem(
-                                article = article,
-                                date = date,
-                                onClick = { onArticleClick(article.id) }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = LocalBottomBarInset.current + 16.dp)
+                    ) {
+                        item {
+                            Text(
+                                text = "Đọc hôm nay",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.padding(start = 18.dp, top = 16.dp, end = 18.dp)
                             )
                         }
-                    }
 
-                    if (uiState.hasMore) {
-                        item {
-                            LaunchedEffect(Unit) {
-                                viewModel.loadMore()
+                        itemsIndexed(uiState.articles, key = { _, article -> article.id }) { index, article ->
+                            val date = remember(article.publishedAt) { parsePublished(article.publishedAt) }
+                            val previous = uiState.articles.getOrNull(index - 1)
+                            val previousDate = remember(previous?.publishedAt) {
+                                parsePublished(previous?.publishedAt)
                             }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator()
+                            val showMonth = date != null &&
+                                    (previousDate == null || monthKey(date) != monthKey(previousDate))
+
+                            Column {
+                                if (showMonth) {
+                                    date?.let {
+                                        Text(
+                                            text = monthLabel(it),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 18.dp, top = 20.dp)
+                                        )
+                                    }
+                                }
+                                ArticleListItem(
+                                    article = article,
+                                    date = date,
+                                    onClick = { onArticleClick(article.id) }
+                                )
+                            }
+                        }
+
+                        if (uiState.hasMore) {
+                            item {
+                                LaunchedEffect(Unit) {
+                                    viewModel.loadMore()
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
                     }

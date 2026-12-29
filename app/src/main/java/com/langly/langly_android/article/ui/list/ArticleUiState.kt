@@ -1,5 +1,6 @@
 package com.langly.langly_android.article.ui.list
 
+import com.langly.langly_android.article.data.ArticleCategory
 import com.langly.langly_android.article.data.ArticleSummary
 
 data class ArticleUiState(
@@ -7,5 +8,6 @@ data class ArticleUiState(
     val nextCursor: Long? = null,
     val hasMore: Boolean = true,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val category: ArticleCategory? = null
 )

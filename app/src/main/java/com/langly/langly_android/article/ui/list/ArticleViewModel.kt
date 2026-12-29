@@ -2,6 +2,7 @@ package com.langly.langly_android.article.ui.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.langly.langly_android.article.data.ArticleCategory
 import com.langly.langly_android.article.data.ArticleRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -30,7 +31,7 @@ class ArticleViewModel : ViewModel() {
         loadJob = viewModelScope.launch {
             _uiState.value = state.copy(isLoading = true, errorMessage = null)
             try {
-                val response = repository.getArticles(state.nextCursor)
+                val response = repository.getArticles(state.nextCursor, state.category)
                 _uiState.value = state.copy(
                     articles = state.articles + response.articles,
                     nextCursor = response.nextCursor,
@@ -49,8 +50,17 @@ class ArticleViewModel : ViewModel() {
     }
 
     fun refresh() {
+        reload(_uiState.value.category)
+    }
+
+    fun selectCategory(category: ArticleCategory?) {
+        if (category == _uiState.value.category) return
+        reload(category)
+    }
+
+    private fun reload(category: ArticleCategory?) {
         loadJob?.cancel()
-        _uiState.value = ArticleUiState()
+        _uiState.value = ArticleUiState(category = category)
         loadMore()
     }
 }

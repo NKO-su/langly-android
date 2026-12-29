@@ -6,7 +6,8 @@ class ArticleRepository(
     private val api: ArticleApi = RetrofitInstance.retrofit.create(ArticleApi::class.java)
 ) {
 
-    suspend fun getArticles(cursor: Long?): ArticlePageResponse = api.getArticles(cursor = cursor)
+    suspend fun getArticles(cursor: Long?, category: ArticleCategory?): ArticlePageResponse =
+        api.getArticles(cursor = cursor, category = category)
 
     suspend fun getArticle(id: Long): ArticleDetail = api.getArticle(id)
 }

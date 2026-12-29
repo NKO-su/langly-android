@@ -9,7 +9,8 @@ interface ArticleApi {
     @GET("api/articles")
     suspend fun getArticles(
         @Query("cursor") cursor: Long?,
-        @Query("size") size: Int = 10
+        @Query("size") size: Int = 10,
+        @Query("category") category: ArticleCategory? = null
     ): ArticlePageResponse
 
     @GET("api/articles/{id}")

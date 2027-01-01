@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 
 @Database(
     entities = [VocabWord::class, ReviewGroup::class, ReviewWord::class, ReviewLog::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -147,6 +147,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `review_words` ADD COLUMN `state` TEXT NOT NULL DEFAULT 'LEARNING'")
+                db.execSQL("ALTER TABLE `review_words` ADD COLUMN `step` INTEGER DEFAULT 0")
+                db.execSQL("ALTER TABLE `review_words` ADD COLUMN `stability` REAL")
+                db.execSQL("ALTER TABLE `review_words` ADD COLUMN `difficulty` REAL")
+                db.execSQL("ALTER TABLE `review_words` ADD COLUMN `lastReviewAt` INTEGER")
+                db.execSQL(
+                    "UPDATE `review_words` SET " +
+                            "`state` = 'REVIEW', " +
+                            "`step` = NULL, " +
+                            "`stability` = `intervalDays`, " +
+                            "`difficulty` = 5.0, " +
+                            "`lastReviewAt` = `dueAt` - `intervalDays` * 86400000 " +
+                            "WHERE `intervalDays` > 0"
+                )
+            }
+        }
+
         fun isOpenFor(accountKey: String): Boolean = synchronized(lock) {
             INSTANCE != null && currentKey == accountKey
         }
@@ -160,7 +179,7 @@ abstract class AppDatabase : RoomDatabase() {
                     INSTANCE?.close()
                     AccountDatabaseFiles.claimLegacy(appContext, dbName)
                     INSTANCE = Room.databaseBuilder(appContext, AppDatabase::class.java, dbName)
-                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                         .build()
                     currentKey = accountKey
                 }

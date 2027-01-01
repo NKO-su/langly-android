@@ -8,6 +8,7 @@ data class ArticleUiState(
     val nextCursor: Long? = null,
     val hasMore: Boolean = true,
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val category: ArticleCategory? = null
 )

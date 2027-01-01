@@ -1,5 +1,6 @@
 package com.langly.langly_android.review.data
 
+import com.langly.langly_android.review.domain.LEARN_AHEAD_MILLIS
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -10,7 +11,7 @@ class ReviewWordRepository(private val dao: ReviewWordDao) {
     fun wordsOf(groupId: Long): Flow<List<ReviewWordItem>> = dao.observeByGroup(groupId)
 
     fun counts(now: Long): Flow<Map<Long, ReviewGroupCount>> =
-        dao.observeCounts(now).map { list -> list.associateBy { it.groupId } }
+        dao.observeCounts(now, now + LEARN_AHEAD_MILLIS).map { list -> list.associateBy { it.groupId } }
 
     suspend fun addWords(groupId: Long, sourceWordIds: List<Long>): Int {
         val now = System.currentTimeMillis()

@@ -12,14 +12,13 @@ import com.langly.langly_android.review.data.ReviewWordItem
 import com.langly.langly_android.review.data.ReviewWordRepository
 import com.langly.langly_android.review.domain.FsrsCard
 import com.langly.langly_android.review.domain.FsrsScheduler
+import com.langly.langly_android.review.domain.LEARN_AHEAD_MILLIS
 import com.langly.langly_android.review.domain.ReviewQueue
 import com.langly.langly_android.review.domain.SessionCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-private const val LEARN_AHEAD_MILLIS = 20 * 60 * 1000L
 
 sealed interface SessionUiState {
     data object Loading : SessionUiState

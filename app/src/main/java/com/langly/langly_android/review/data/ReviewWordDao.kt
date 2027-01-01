@@ -28,10 +28,15 @@ interface ReviewWordDao {
 
     @Query(
         "SELECT groupId AS groupId, COUNT(*) AS total, " +
-                "SUM(CASE WHEN dueAt <= :now THEN 1 ELSE 0 END) AS due " +
+                "SUM(CASE WHEN lastReviewAt IS NULL AND dueAt <= :now " +
+                "THEN 1 ELSE 0 END) AS newCount, " +
+                "SUM(CASE WHEN lastReviewAt IS NOT NULL AND state != 'REVIEW' " +
+                "AND dueAt <= :learnUntil THEN 1 ELSE 0 END) AS learningCount, " +
+                "SUM(CASE WHEN state = 'REVIEW' AND dueAt <= :now " +
+                "THEN 1 ELSE 0 END) AS reviewCount " +
                 "FROM review_words GROUP BY groupId"
     )
-    fun observeCounts(now: Long): Flow<List<ReviewGroupCount>>
+    fun observeCounts(now: Long, learnUntil: Long): Flow<List<ReviewGroupCount>>
 
     @Query(
         "SELECT r.id AS id, r.groupId AS groupId, r.sourceWordId AS sourceWordId, " +

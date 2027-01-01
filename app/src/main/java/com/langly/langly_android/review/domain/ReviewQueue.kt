@@ -2,6 +2,8 @@ package com.langly.langly_android.review.domain
 
 import com.langly.langly_android.review.data.ReviewWordItem
 
+const val LEARN_AHEAD_MILLIS = 20 * 60 * 1000L
+
 data class SessionCard(
     val item: ReviewWordItem,
     val schedule: FsrsCard

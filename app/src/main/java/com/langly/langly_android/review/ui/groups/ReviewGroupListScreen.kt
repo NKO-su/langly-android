@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -123,8 +126,21 @@ private fun GroupList(
                 Button(onClick = onCreate) { Text("Tạo nhóm") }
             }
         }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Nhóm", modifier = Modifier.weight(1f))
+                ColumnTitle("Mới")
+                ColumnTitle("Học")
+                ColumnTitle("Ôn")
+            }
+        }
         items(groups, key = { it.id }) { group ->
-            val due = counts[group.id]?.due ?: 0
+            val count = counts[group.id]
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -135,27 +151,42 @@ private fun GroupList(
                         .fillMaxWidth()
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = group.name,
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    Text(
-                        text = due.toString(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (due > 0) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
+                    CountCell(count?.newCount ?: 0, MaterialTheme.colorScheme.primary)
+                    CountCell(count?.learningCount ?: 0, MaterialTheme.colorScheme.error)
+                    CountCell(count?.reviewCount ?: 0, MaterialTheme.colorScheme.tertiary)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ColumnTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        textAlign = TextAlign.End,
+        modifier = Modifier.width(44.dp)
+    )
+}
+
+@Composable
+private fun CountCell(value: Int, activeColor: Color) {
+    Text(
+        text = value.toString(),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.End,
+        color = if (value > 0) activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.width(44.dp)
+    )
 }
 
 @Composable

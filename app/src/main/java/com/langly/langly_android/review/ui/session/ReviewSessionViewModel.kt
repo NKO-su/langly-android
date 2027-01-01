@@ -7,16 +7,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.langly.langly_android.core.database.AppDatabase
+import com.langly.langly_android.review.data.ReviewWord
 import com.langly.langly_android.review.data.ReviewWordItem
 import com.langly.langly_android.review.data.ReviewWordRepository
+import com.langly.langly_android.review.domain.FsrsCard
+import com.langly.langly_android.review.domain.FsrsScheduler
 import com.langly.langly_android.review.domain.ReviewQueue
-import com.langly.langly_android.review.domain.ReviewSchedule
 import com.langly.langly_android.review.domain.SessionCard
-import com.langly.langly_android.review.domain.Sm2Scheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+private const val LEARN_AHEAD_MILLIS = 20 * 60 * 1000L
 
 sealed interface SessionUiState {
     data object Loading : SessionUiState
@@ -39,7 +42,9 @@ class ReviewSessionViewModel(
         AppDatabase.getInstance(application).reviewWordDao()
     )
 
+    private val scheduler = FsrsScheduler()
     private var queue: ReviewQueue? = null
+    private var current: SessionCard? = null
     private var grading = false
 
     private val _state = MutableStateFlow<SessionUiState>(SessionUiState.Loading)
@@ -51,11 +56,16 @@ class ReviewSessionViewModel(
 
     private fun load() {
         viewModelScope.launch {
-            val items = repository.dueWords(groupId, System.currentTimeMillis())
-            if (items.isEmpty()) {
+            val now = System.currentTimeMillis()
+            val cards = repository.dueWords(groupId, now, now + LEARN_AHEAD_MILLIS)
+                .shuffled()
+                .mapNotNull { item ->
+                    repository.find(item.id)?.let { SessionCard(item, it.toFsrsCard()) }
+                }
+            if (cards.isEmpty()) {
                 _state.value = SessionUiState.Empty
             } else {
-                queue = ReviewQueue(items.shuffled())
+                queue = ReviewQueue(cards)
                 showNext()
             }
         }
@@ -68,46 +78,52 @@ class ReviewSessionViewModel(
 
     fun grade(level: Int) {
         val activeQueue = queue ?: return
-        val revealed = _state.value as? SessionUiState.Revealed ?: return
+        val card = current ?: return
+        if (_state.value !is SessionUiState.Revealed) return
         if (grading) return
         grading = true
 
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            val left = activeQueue.rate(level)
-            repository.logGrade(revealed.item.id, level, now, completed = left != null)
-            if (left != null) reschedule(left, now)
+            val next = scheduler.next(card.schedule, level, now)
+            val finished = activeQueue.update(card, next)
+            repository.find(card.item.id)?.let { word ->
+                repository.update(word.withSchedule(next))
+                repository.logGrade(card.item.id, level, now, completed = finished)
+            }
             showNext()
             grading = false
         }
     }
 
-    private suspend fun reschedule(card: SessionCard, now: Long) {
-        val firstLevel = card.firstLevel ?: return
-        val word = repository.find(card.item.id) ?: return
-        val next = Sm2Scheduler.next(
-            old = ReviewSchedule(word.easeFactor, word.intervalDays, word.repetitions, word.dueAt),
-            firstLevel = firstLevel,
-            now = now
-        )
-        repository.update(
-            word.copy(
-                easeFactor = next.easeFactor,
-                intervalDays = next.intervalDays,
-                repetitions = next.repetitions,
-                dueAt = next.dueAt
-            )
-        )
-    }
-
     private fun showNext() {
-        val card = queue?.current
+        val activeQueue = queue ?: return
+        val card = activeQueue.next(System.currentTimeMillis())
+        current = card
         _state.value = if (card == null) {
             SessionUiState.Finished
         } else {
-            SessionUiState.Asking(card.item, queue?.remaining ?: 0)
+            SessionUiState.Asking(card.item, activeQueue.remaining)
         }
     }
+
+    private fun ReviewWord.toFsrsCard() = FsrsCard(
+        dueAt = dueAt,
+        state = state,
+        step = step,
+        stability = stability,
+        difficulty = difficulty,
+        lastReviewAt = lastReviewAt
+    )
+
+    private fun ReviewWord.withSchedule(schedule: FsrsCard) = copy(
+        dueAt = schedule.dueAt,
+        state = schedule.state,
+        step = schedule.step,
+        stability = schedule.stability,
+        difficulty = schedule.difficulty,
+        lastReviewAt = schedule.lastReviewAt
+    )
 
     companion object {
         fun factory(application: Application, groupId: Long): ViewModelProvider.Factory =

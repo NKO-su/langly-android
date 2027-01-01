@@ -2,48 +2,39 @@ package com.langly.langly_android.review.domain
 
 import com.langly.langly_android.review.data.ReviewWordItem
 
-private const val MAX_SHOWS = 6
-
 data class SessionCard(
     val item: ReviewWordItem,
-    val firstLevel: Int? = null,
-    val shownCount: Int = 0
+    val schedule: FsrsCard
 )
 
-class ReviewQueue(items: List<ReviewWordItem>) {
+class ReviewQueue(items: List<SessionCard>) {
 
-    private val cards = items.map { SessionCard(it) }.toMutableList()
-
-    val current: SessionCard?
-        get() = cards.firstOrNull()
+    private val cards = items.toMutableList()
 
     val remaining: Int
         get() = cards.size
 
-    fun rate(level: Int): SessionCard? {
-        require(level in 1..4)
-        if (cards.isEmpty()) return null
+    fun next(now: Long): SessionCard? =
+        dueLearning(now) ?: waitingNewOrReview() ?: earliestLearning()
 
-        val old = cards.removeAt(0)
-        val card = old.copy(
-            firstLevel = old.firstLevel ?: level,
-            shownCount = old.shownCount + 1
-        )
-
-        val remembered = level == 1 && old.shownCount > 0
-        if (remembered || card.shownCount >= MAX_SHOWS) return card
-
-        cards.add(positionFor(level), card)
-        return null
+    fun update(card: SessionCard, schedule: FsrsCard): Boolean {
+        cards.removeAll { it.item.id == card.item.id }
+        val finished = schedule.state == CardState.REVIEW
+        if (!finished) cards.add(card.copy(schedule = schedule))
+        return finished
     }
 
-    private fun positionFor(level: Int): Int {
-        val gap = when (level) {
-            4 -> 2
-            3 -> 4
-            2 -> 8
-            else -> cards.size
-        }
-        return minOf(gap, cards.size)
-    }
+    private fun dueLearning(now: Long): SessionCard? =
+        learning().filter { it.schedule.dueAt <= now }.minByOrNull { it.schedule.dueAt }
+
+    private fun waitingNewOrReview(): SessionCard? =
+        cards.firstOrNull { !it.isLearning() }
+
+    private fun earliestLearning(): SessionCard? =
+        learning().minByOrNull { it.schedule.dueAt }
+
+    private fun learning(): List<SessionCard> = cards.filter { it.isLearning() }
+
+    private fun SessionCard.isLearning(): Boolean =
+        schedule.lastReviewAt != null && schedule.state != CardState.REVIEW
 }

@@ -38,10 +38,11 @@ interface ReviewWordDao {
                 "v.word AS word, v.meaning AS meaning, r.status AS status, r.dueAt AS dueAt " +
                 "FROM review_words r " +
                 "INNER JOIN vocab_words v ON r.sourceWordId = v.id " +
-                "WHERE r.groupId = :groupId AND r.dueAt <= :now " +
+                "WHERE r.groupId = :groupId AND " +
+                "(r.dueAt <= :now OR (r.state != 'REVIEW' AND r.dueAt <= :learnUntil)) " +
                 "ORDER BY r.dueAt ASC, r.addedAt ASC"
     )
-    suspend fun getDue(groupId: Long, now: Long): List<ReviewWordItem>
+    suspend fun getDue(groupId: Long, now: Long, learnUntil: Long): List<ReviewWordItem>
 
     @Query("SELECT * FROM review_words WHERE id = :id")
     suspend fun getById(id: Long): ReviewWord?

@@ -28,7 +28,8 @@ class ReviewWordRepository(private val dao: ReviewWordDao) {
         return dao.insertAll(rows).count { it != -1L }
     }
 
-    suspend fun dueWords(groupId: Long, now: Long): List<ReviewWordItem> = dao.getDue(groupId, now)
+    suspend fun dueWords(groupId: Long, now: Long, learnUntil: Long): List<ReviewWordItem> =
+        dao.getDue(groupId, now, learnUntil)
 
     suspend fun find(id: Long): ReviewWord? = dao.getById(id)
 

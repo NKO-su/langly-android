@@ -17,6 +17,8 @@ object VietnameseText {
         "con", "cái", "quả", "trái", "cây", "chiếc", "quyển", "cuốn", "bức", "tờ", "ngôi"
     )
 
+    private val unmarkedClassifiers = classifiers.map { stripMarks(it) }.toSet()
+
     fun normalize(text: String): String {
         val decomposed = Normalizer.normalize(
             text.trim().lowercase().replace(spaces, " "),
@@ -37,6 +39,7 @@ object VietnameseText {
     fun withoutClassifier(text: String): String? {
         val first = text.substringBefore(' ')
         val rest = text.substringAfter(' ', "")
-        return rest.takeIf { first in classifiers && it.isNotEmpty() }
+        val isClassifier = first in classifiers || first in unmarkedClassifiers
+        return rest.takeIf { isClassifier && it.isNotEmpty() }
     }
 }

@@ -17,23 +17,20 @@ enum class DictionaryState { PREPARING, READY, FAILED }
 
 object DictionaryInstaller {
 
-    const val DB_NAME = "dictionary_en_vi.db"
-    const val DICT_VERSION = 1
+    const val EN_VI_NAME = "dictionary_en_vi.db"
+    const val VI_EN_NAME = "dictionary_vi_en.db"
+
+    private val versions = mapOf(EN_VI_NAME to 1, VI_EN_NAME to 1)
 
     private val _state = MutableStateFlow(DictionaryState.PREPARING)
     val state: StateFlow<DictionaryState> = _state.asStateFlow()
 
-    fun dictionaryFile(context: Context): File {
-        return context.getDatabasePath(DB_NAME)
+    fun dictionaryFile(context: Context, name: String = EN_VI_NAME): File {
+        return context.getDatabasePath(name)
     }
 
-    fun tempFile(context: Context): File {
-        val main = dictionaryFile(context)
-        return File(main.path + ".tmp")
-    }
-
-    fun installedVersion(context: Context): Int {
-        val file = dictionaryFile(context)
+    private fun installedVersion(context: Context, name: String): Int {
+        val file = dictionaryFile(context, name)
         if (!file.exists()) return 0
         return try {
             SQLiteDatabase
@@ -44,14 +41,14 @@ object DictionaryInstaller {
         }
     }
 
-    fun copyFromAssets(context: Context) {
-        val main = dictionaryFile(context)
-        val tmp = tempFile(context)
+    private fun copyFromAssets(context: Context, name: String) {
+        val main = dictionaryFile(context, name)
+        val tmp = File(main.path + ".tmp")
 
         main.parentFile?.mkdirs()
         if (tmp.exists()) tmp.delete()
 
-        context.assets.open(DB_NAME).use { input ->
+        context.assets.open(name).use { input ->
             FileOutputStream(tmp).use { output ->
                 input.copyTo(output)
             }
@@ -66,8 +63,10 @@ object DictionaryInstaller {
     suspend fun ensureInstalled(context: Context) {
         try {
             withContext(Dispatchers.IO) {
-                if (installedVersion(context) < DICT_VERSION) {
-                    copyFromAssets(context)
+                versions.forEach { (name, version) ->
+                    if (installedVersion(context, name) < version) {
+                        copyFromAssets(context, name)
+                    }
                 }
             }
             _state.value = DictionaryState.READY

@@ -18,7 +18,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 
 @Composable
-internal fun LookupField(onSubmit: (String) -> Unit, showHint: Boolean) {
+internal fun LookupField(onSubmit: (String) -> Unit, showHint: Boolean, label: String) {
     var input by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
 
@@ -27,7 +27,7 @@ internal fun LookupField(onSubmit: (String) -> Unit, showHint: Boolean) {
     OutlinedTextField(
         value = input,
         onValueChange = { input = it },
-        label = { Text("Nhập từ hoặc cụm từ") },
+        label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSubmit(input) }),

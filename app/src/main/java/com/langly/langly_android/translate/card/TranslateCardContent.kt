@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.langly.langly_android.translate.engine.TranslateDirection
 import com.langly.langly_android.translate.state.WordPopupState
 import com.langly.langly_android.translate.fab.GrabHandle
 import com.langly.langly_android.translate.fab.HANDLE_HEIGHT
@@ -22,13 +23,16 @@ import com.langly.langly_android.translate.fab.HANDLE_HEIGHT
 @Composable
 internal fun TranslateCardContent(
     state: WordPopupState?,
+    direction: TranslateDirection,
     canExpand: Boolean,
     handleDrag: Modifier,
     onExpand: () -> Unit,
     onSubmit: (String) -> Unit,
+    onSwitchDirection: () -> Unit,
     onOpenBase: () -> Unit
 ) {
     val showInput = state == null || state.fromInput
+    val fromVietnamese = direction == TranslateDirection.VI_TO_EN
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (canExpand) {
@@ -44,16 +48,33 @@ internal fun TranslateCardContent(
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = if (showInput) "Dịch" else state?.entryWord.orEmpty(),
-                style = MaterialTheme.typography.headlineSmall
-            )
-
-            if (showInput) {
-                LookupField(onSubmit = onSubmit, showHint = state == null)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (showInput) "Dịch" else state?.entryWord.orEmpty(),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                if (showInput) {
+                    TextButton(onClick = onSwitchDirection) {
+                        Text(if (fromVietnamese) "Việt → Anh ⇄" else "Anh → Việt ⇄")
+                    }
+                }
             }
 
-            if (state != null) {
+            if (showInput) {
+                LookupField(
+                    onSubmit = onSubmit,
+                    showHint = state == null,
+                    label = if (fromVietnamese) "Nhập tiếng Việt" else "Nhập từ hoặc cụm từ"
+                )
+            }
+
+            if (state?.direction == TranslateDirection.VI_TO_EN) {
+                ViResultSection(state = state, onSuggestion = onSubmit)
+            } else if (state != null) {
                 ResultSection(
                     state = state,
                     showWord = state.fromInput,

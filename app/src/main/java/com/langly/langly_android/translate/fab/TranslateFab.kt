@@ -51,6 +51,7 @@ fun TranslateFab(
 ) {
     val state by viewModel.state.collectAsState()
     val isOpen by viewModel.isCardOpen.collectAsState()
+    val direction by viewModel.direction.collectAsState()
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -209,10 +210,12 @@ fun TranslateFab(
                     ) {
                         TranslateCardContent(
                             state = shownState,
+                            direction = direction,
                             canExpand = canExpand,
                             handleDrag = cardHandleDrag,
                             onExpand = { isFull = true },
                             onSubmit = viewModel::onTextTyped,
+                            onSwitchDirection = viewModel::switchDirection,
                             onOpenBase = viewModel::openBaseWord
                         )
                     }

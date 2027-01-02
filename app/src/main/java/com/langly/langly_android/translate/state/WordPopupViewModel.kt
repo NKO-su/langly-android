@@ -5,8 +5,13 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.langly.langly_android.core.database.AppDatabase
+import com.langly.langly_android.dictionary.data.ViEnDatabase
 import com.langly.langly_android.dictionary.lookup.DictionaryRepository
+import com.langly.langly_android.dictionary.lookup.VietnameseText
+import com.langly.langly_android.dictionary.lookup.ViEnLookup
+import com.langly.langly_android.dictionary.lookup.ViEnResult
 import com.langly.langly_android.translate.engine.PhraseTranslator
+import com.langly.langly_android.translate.engine.TranslateDirection
 import com.langly.langly_android.vocab.data.VocabRepository
 import com.langly.langly_android.vocab.data.VocabWord
 import com.langly.langly_android.vocab.data.joinMeanings
@@ -27,6 +32,13 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
         AppDatabase.getInstance(application).vocabWordDao()
     )
     private val dictionaryRepository = DictionaryRepository(application)
+    private val viEnLookup = ViEnLookup(
+        findExact = { ViEnDatabase.findExact(application, it) },
+        findByPlain = { ViEnDatabase.findByPlain(application, it) }
+    )
+
+    private val _direction = MutableStateFlow(TranslateDirection.EN_TO_VI)
+    val direction: StateFlow<TranslateDirection> = _direction
 
     val savedWords: StateFlow<Set<String>> = vocabRepository.words
         .map { list -> list.map { it.word.lowercase() }.toSet() }
@@ -41,7 +53,58 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun onTextSelected(raw: String) = lookup(raw, fromInput = false)
 
-    fun onTextTyped(raw: String) = lookup(raw, fromInput = true)
+    fun onTextTyped(raw: String) {
+        when (_direction.value) {
+            TranslateDirection.EN_TO_VI -> lookup(raw, fromInput = true)
+            TranslateDirection.VI_TO_EN -> lookupVietnamese(raw)
+        }
+    }
+
+    fun switchDirection() {
+        _direction.value = when (_direction.value) {
+            TranslateDirection.EN_TO_VI -> TranslateDirection.VI_TO_EN
+            TranslateDirection.VI_TO_EN -> TranslateDirection.EN_TO_VI
+        }
+        newLookup()
+    }
+
+    private fun lookupVietnamese(raw: String) {
+        val text = VietnameseText.normalize(raw).trim { !it.isLetterOrDigit() }
+        if (text.isEmpty()) return
+
+        lookupJob?.cancel()
+        _isCardOpen.value = true
+        val loading = WordPopupState(
+            text = text,
+            fromInput = true,
+            direction = TranslateDirection.VI_TO_EN
+        )
+        _state.value = loading
+
+        lookupJob = viewModelScope.launch {
+            val result = try {
+                viEnLookup.search(text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("ViEnLookup", "search failed", e)
+                _state.value = loading.copy(isLoading = false, isError = true)
+                return@launch
+            }
+
+            val translateAsSentence = result == ViEnResult.NotFound && ' ' in text
+            if (translateAsSentence) {
+                _state.value = loading.copy(
+                    isLoading = false,
+                    isPhrase = true,
+                    phraseState = PhraseState.Translating
+                )
+                translatePhrase(text, TranslateDirection.VI_TO_EN)
+            } else {
+                _state.value = loading.copy(isLoading = false, viResult = result)
+            }
+        }
+    }
 
     fun openBaseWord() {
         val current = _state.value ?: return
@@ -97,7 +160,10 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    private suspend fun translatePhrase(text: String) {
+    private suspend fun translatePhrase(
+        text: String,
+        direction: TranslateDirection = TranslateDirection.EN_TO_VI
+    ) {
         fun push(phrase: PhraseState) {
             _state.update { current ->
                 if (current?.text == text) current.copy(phraseState = phrase) else current
@@ -110,7 +176,7 @@ class WordPopupViewModel(application: Application) : AndroidViewModel(applicatio
                 PhraseTranslator.download()
             }
             push(PhraseState.Translating)
-            push(PhraseState.Done(PhraseTranslator.translate(text)))
+            push(PhraseState.Done(PhraseTranslator.translate(text, direction)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
